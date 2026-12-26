@@ -1,0 +1,40 @@
+# Compiled binaries & build artifacts
+/dbbox
+/dbbox.exe
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+dist/
+bin/
+.build/
+
+# Local sandbox state, databases, dumps & secrets
+.dbbox/
+.srv/
+.data/
+.runs/
+*.sql
+*.sql.gz
+*.sql.zst
+*.key
+*.pem
+*.cnf
+*.env
+.env.*
+*.log
+*.jsonl
+
+# Go workspace / local replace overrides
+go.work
+go.work.sum
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
