@@ -537,6 +537,8 @@ func TestEmbeddedManifest_MatrixAndMariaDBSystemOnly(t *testing.T) {
 		{"darwin", "amd64"},
 	}
 
+	seenDigests := make(map[string]string)
+
 	for _, spec := range specs {
 		for _, plat := range platforms {
 			entry, err := ResolveManifestEntry(spec, plat[0], plat[1])
@@ -548,6 +550,9 @@ func TestEmbeddedManifest_MatrixAndMariaDBSystemOnly(t *testing.T) {
 			}
 			if entry.Version == "" {
 				t.Errorf("empty version for %s %s/%s", spec, plat[0], plat[1])
+			}
+			if _, err := sandbox.ValidateEngineSpec(entry.Family + "@" + entry.Version); err != nil {
+				t.Errorf("invalid pinned version %s@%s for %s/%s: %v", entry.Family, entry.Version, plat[0], plat[1], err)
 			}
 
 			isMariaDBSystemOnly := spec.Family == "mariadb" &&
@@ -570,11 +575,107 @@ func TestEmbeddedManifest_MatrixAndMariaDBSystemOnly(t *testing.T) {
 				if entry.SystemOnly {
 					t.Errorf("expected portable archive (SystemOnly=false) for %s on %s/%s", spec, plat[0], plat[1])
 				}
-				if entry.URL == "" || entry.Format == "" || len(entry.SHA256) != 64 || entry.SizeBytes <= 0 {
-					t.Errorf("incomplete archive metadata for %s on %s/%s: %+v", spec, plat[0], plat[1], entry)
+				if entry.Placeholder {
+					t.Errorf("embedded manifest entry %s on %s/%s must not be marked placeholder", spec, plat[0], plat[1])
 				}
+				if !isValidPinnedSHA256(entry.SHA256, entry.Placeholder) {
+					t.Errorf("embedded manifest entry %s on %s/%s has invalid or unpinned SHA-256 %q", spec, plat[0], plat[1], entry.SHA256)
+				}
+				if !strings.HasPrefix(entry.URL, "https://") {
+					t.Errorf("expected https URL for %s on %s/%s, got %q", spec, plat[0], plat[1], entry.URL)
+				}
+				switch entry.Format {
+				case "zip", "tar.gz", "tar.xz":
+					if !strings.HasSuffix(entry.URL, "."+entry.Format) {
+						t.Errorf("URL %q does not match format %q for %s on %s/%s", entry.URL, entry.Format, spec, plat[0], plat[1])
+					}
+				default:
+					t.Errorf("unsupported format %q for %s on %s/%s", entry.Format, spec, plat[0], plat[1])
+				}
+				if entry.SizeBytes <= 0 || entry.SizeBytes > maxDownloadBytes {
+					t.Errorf("size_bytes %d out of bounds (0, %d] for %s on %s/%s", entry.SizeBytes, maxDownloadBytes, spec, plat[0], plat[1])
+				}
+				id := fmt.Sprintf("%s %s/%s", spec, plat[0], plat[1])
+				if prev, dup := seenDigests[entry.SHA256]; dup {
+					t.Errorf("duplicate SHA-256 %s shared by %s and %s", entry.SHA256, prev, id)
+				}
+				seenDigests[entry.SHA256] = id
 			}
 		}
+	}
+}
+
+func TestManager_RejectsUnpinnedPlaceholderManifest(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	platKey := runtime.GOOS + "/" + runtime.GOARCH
+	cases := []struct {
+		name        string
+		sha256      string
+		placeholder bool
+	}{
+		{
+			name:        "placeholder_flag_true",
+			sha256:      strings.Repeat("a", 64),
+			placeholder: true,
+		},
+		{
+			name:        "all_zero_sha256_without_flag",
+			sha256:      strings.Repeat("0", 64),
+			placeholder: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			hits.Store(0)
+			mgr := &Manager{
+				Layout:     testLayout(t),
+				HTTPClient: srv.Client(),
+				GOOS:       runtime.GOOS,
+				GOARCH:     runtime.GOARCH,
+				Manifest: &Manifest{
+					SchemaVersion: 1,
+					Engines: map[string]EngineSeries{
+						"mysql@8.4": {
+							Family:         "mysql",
+							Series:         "8.4",
+							DefaultVersion: "8.4.13",
+							Platforms: map[string]ManifestEntry{
+								platKey: {
+									Version:     "8.4.13",
+									URL:         srv.URL + "/mysql-8.4.13.zip",
+									Format:      "zip",
+									SHA256:      tc.sha256,
+									SizeBytes:   128,
+									Placeholder: tc.placeholder,
+								},
+							},
+						},
+					},
+				},
+				detectSystemHook: func(Driver, sandbox.EngineSpec) (string, bool) { return "", false },
+			}
+
+			_, err := mgr.Resolve(context.Background(), sandbox.EngineSpec{Family: "mysql", Version: "8.4"}, "")
+			if err == nil {
+				t.Fatal("expected unpinned placeholder refusal error, got nil")
+			}
+			if code := sandbox.ExitCode(err); code != sandbox.ExitRuntime {
+				t.Fatalf("expected ExitRuntime (1), got %d (%v)", code, err)
+			}
+			if !strings.Contains(strings.ToLower(err.Error()), "unpinned placeholder") {
+				t.Fatalf("expected unpinned placeholder error, got: %v", err)
+			}
+			if hits.Load() != 0 {
+				t.Fatalf("expected 0 HTTP requests for unpinned placeholder entry, got %d", hits.Load())
+			}
+		})
 	}
 }
 
