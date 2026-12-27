@@ -1022,7 +1022,7 @@ func resolveTargetExecutable(override string) (string, error) {
 }
 
 func detectManagedInstall(exePath, binName string) (managerName, hint string, immutable bool) {
-	norm := strings.ToLower(filepath.ToSlash(exePath))
+	norm := strings.ToLower(strings.ReplaceAll(filepath.ToSlash(exePath), `\`, "/"))
 	switch {
 	case strings.HasPrefix(norm, "/nix/store/"):
 		return "Nix", "upgrade via your Nix configuration or profile (the Nix store is read-only)", true

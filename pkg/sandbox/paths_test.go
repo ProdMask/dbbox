@@ -29,10 +29,10 @@ func TestResolveLayoutDefaultsAndOverrides(t *testing.T) {
 	if strings.Contains(strings.ToLower(l.StateDir), "temp") || strings.Contains(strings.ToLower(l.CacheDir), "temp") {
 		t.Fatalf("Windows paths must never use TEMP: %+v", l)
 	}
-	if !strings.HasSuffix(filepath.ToSlash(l.CacheDir), "/AppData/Local/dbbox/cache") {
+	if !strings.HasSuffix(strings.ReplaceAll(filepath.ToSlash(l.CacheDir), `\`, "/"), "/AppData/Local/dbbox/cache") {
 		t.Fatalf("unexpected Windows CacheDir: %q", l.CacheDir)
 	}
-	if !strings.HasSuffix(filepath.ToSlash(l.StateDir), "/AppData/Local/dbbox/s") {
+	if !strings.HasSuffix(strings.ReplaceAll(filepath.ToSlash(l.StateDir), `\`, "/"), "/AppData/Local/dbbox/s") {
 		t.Fatalf("unexpected Windows StateDir: %q", l.StateDir)
 	}
 	if l.RuntimeDir != l.StateDir {
