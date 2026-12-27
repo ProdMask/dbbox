@@ -15,8 +15,8 @@
   <a href="https://github.com/ProdMask/dbbox/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ProdMask/dbbox/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/ProdMask/dbbox/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/ProdMask/dbbox?sort=semver"></a>
   <a href="https://pkg.go.dev/github.com/ProdMask/dbbox/pkg/sandbox"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/ProdMask/dbbox/pkg/sandbox.svg"></a>
-  <a href="https://goreportcard.com/report/github.com/ProdMask/dbbox"><img alt="Go Report Card" src="https://goreportcard.com/badge/github.com/ProdMask/dbbox"></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-0EA5E9.svg">
 </p>
 
 ---

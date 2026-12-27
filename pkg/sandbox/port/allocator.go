@@ -49,9 +49,9 @@ type AllocateResult struct {
 }
 
 // ProbeAvailable checks whether 127.0.0.1:<port> can be bound exclusively on
-// the local host. On Windows, SO_EXCLUSIVEADDRUSE is enforced on both loopback
-// and wildcard (bind-only, no listen) checks so 0.0.0.0:<port> listeners are
-// never misread as free.
+// the local host. Both loopback and wildcard (bind-only, no listen) checks are
+// performed (with SO_EXCLUSIVEADDRUSE on Windows and SO_REUSEADDR on Unix) so
+// 0.0.0.0:<port> listeners are never misread as free on Windows or macOS.
 func ProbeAvailable(port int) bool {
 	if port < 1 || port > 65535 {
 		return false
