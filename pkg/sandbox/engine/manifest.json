@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-26T00:00:00Z",
+  "engines": {
+    "mysql@8.4": {
+      "family": "mysql",
+      "series": "8.4",
+      "default_version": "8.4.4",
+      "platforms": {
+        "windows/amd64": {
+          "version": "8.4.4",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.4-winx64.zip",
+          "format": "zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 324000000,
+          "placeholder": true
+        },
+        "linux/amd64": {
+          "version": "8.4.4",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.4-linux-glibc2.28-x86_64.tar.xz",
+          "format": "tar.xz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 265000000,
+          "placeholder": true
+        },
+        "linux/arm64": {
+          "version": "8.4.4",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.4-linux-glibc2.28-aarch64.tar.xz",
+          "format": "tar.xz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 258000000,
+          "placeholder": true
+        },
+        "darwin/arm64": {
+          "version": "8.4.4",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.4-macos14-arm64.tar.gz",
+          "format": "tar.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 212000000,
+          "placeholder": true
+        },
+        "darwin/amd64": {
+          "version": "8.4.4",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.4-macos14-x86_64.tar.gz",
+          "format": "tar.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 218000000,
+          "placeholder": true
+        }
+      }
+    },
+    "mysql@8.0": {
+      "family": "mysql",
+      "series": "8.0",
+      "default_version": "8.0.41",
+      "platforms": {
+        "windows/amd64": {
+          "version": "8.0.41",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.41-winx64.zip",
+          "format": "zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 298000000,
+          "placeholder": true
+        },
+        "linux/amd64": {
+          "version": "8.0.41",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.41-linux-glibc2.28-x86_64.tar.xz",
+          "format": "tar.xz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 252000000,
+          "placeholder": true
+        },
+        "linux/arm64": {
+          "version": "8.0.41",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.41-linux-glibc2.28-aarch64.tar.xz",
+          "format": "tar.xz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 246000000,
+          "placeholder": true
+        },
+        "darwin/arm64": {
+          "version": "8.0.41",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.41-macos14-arm64.tar.gz",
+          "format": "tar.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 204000000,
+          "placeholder": true
+        },
+        "darwin/amd64": {
+          "version": "8.0.41",
+          "url": "https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.41-macos14-x86_64.tar.gz",
+          "format": "tar.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 209000000,
+          "placeholder": true
+        }
+      }
+    },
+    "mariadb@11.8": {
+      "family": "mariadb",
+      "series": "11.8",
+      "default_version": "11.8.2",
+      "platforms": {
+        "windows/amd64": {
+          "version": "11.8.2",
+          "url": "https://archive.mariadb.org/mariadb-11.8.2/winx64-packages/mariadb-11.8.2-winx64.zip",
+          "format": "zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 148000000,
+          "placeholder": true
+        },
+        "linux/amd64": {
+          "version": "11.8.2",
+          "url": "https://archive.mariadb.org/mariadb-11.8.2/bintar-linux-systemd-x86_64/mariadb-11.8.2-linux-systemd-x86_64.tar.gz",
+          "format": "tar.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 182000000,
+          "placeholder": true
+        },
+        "linux/arm64": {
+          "version": "11.8.2",
+          "system_only": true,
+          "remediation": "MariaDB publishes no official generic Linux arm64 binary tarballs; install via your distro package manager (sudo apt install mariadb-server or sudo dnf install mariadb-server) or pass --engine-dir <path>"
+        },
+        "darwin/arm64": {
+          "version": "11.8.2",
+          "system_only": true,
+          "remediation": "MariaDB publishes no official macOS binary tarballs; install via Homebrew (brew install mariadb@11.8) or pass --engine-dir <path>"
+        },
+        "darwin/amd64": {
+          "version": "11.8.2",
+          "system_only": true,
+          "remediation": "MariaDB publishes no official macOS binary tarballs; install via Homebrew (brew install mariadb@11.8) or pass --engine-dir <path>"
+        }
+      }
+    },
+    "mariadb@10.11": {
+      "family": "mariadb",
+      "series": "10.11",
+      "default_version": "10.11.11",
+      "platforms": {
+        "windows/amd64": {
+          "version": "10.11.11",
+          "url": "https://archive.mariadb.org/mariadb-10.11.11/winx64-packages/mariadb-10.11.11-winx64.zip",
+          "format": "zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 136000000,
+          "placeholder": true
+        },
+        "linux/amd64": {
+          "version": "10.11.11",
+          "url": "https://archive.mariadb.org/mariadb-10.11.11/bintar-linux-systemd-x86_64/mariadb-10.11.11-linux-systemd-x86_64.tar.gz",
+          "format": "tar.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size_bytes": 168000000,
+          "placeholder": true
+        },
+        "linux/arm64": {
+          "version": "10.11.11",
+          "system_only": true,
+          "remediation": "MariaDB publishes no official generic Linux arm64 binary tarballs; install via your distro package manager (sudo apt install mariadb-server or sudo dnf install mariadb-server) or pass --engine-dir <path>"
+        },
+        "darwin/arm64": {
+          "version": "10.11.11",
+          "system_only": true,
+          "remediation": "MariaDB publishes no official macOS binary tarballs; install via Homebrew (brew install mariadb@10.11) or pass --engine-dir <path>"
+        },
+        "darwin/amd64": {
+          "version": "10.11.11",
+          "system_only": true,
+          "remediation": "MariaDB publishes no official macOS binary tarballs; install via Homebrew (brew install mariadb@10.11) or pass --engine-dir <path>"
+        }
+      }
+    }
+  }
+}

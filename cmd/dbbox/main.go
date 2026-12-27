@@ -1,18 +1,25 @@
 package main
 
 import (
-	"fmt"
+	"context"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/ProdMask/dbbox/pkg/sandbox"
+	"github.com/ProdMask/dbbox/pkg/sandbox/cli"
 )
 
 func main() {
-	if len(os.Args) > 1 && (os.Args[1] == "version" || os.Args[1] == "--version" || os.Args[1] == "-v") {
-		fmt.Printf("dbbox %s\n", sandbox.Version)
-		return
-	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	fmt.Fprintf(os.Stdout, "dbbox %s — Docker-less local MySQL & MariaDB sandboxes (by ProdMask)\n", sandbox.Version)
-	fmt.Fprintln(os.Stdout, "Usage: dbbox <version>")
+	code := cli.Run(ctx, os.Args[1:], cli.Config{
+		AppName: "dbbox",
+		Version: sandbox.Version,
+		SandboxOptions: sandbox.Options{
+			SelfCmd: []string{"__supervise"},
+		},
+	})
+	os.Exit(code)
 }

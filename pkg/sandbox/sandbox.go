@@ -11,20 +11,23 @@ import "context"
 // Version identifies the current dbbox module version.
 const Version = "0.0.0-dev"
 
-// Provenance classifies the trust state of data loaded into a sandbox.
-type Provenance string
+// GateOptions controls pre-load dump verification passed into LoadGate.
+type GateOptions struct {
+	EvidencePath  string
+	AllowUnmasked bool
+	NoScan        bool
+}
 
-const (
-	ProvenanceEmpty          Provenance = "empty"
-	ProvenanceUnverified     Provenance = "unverified"
-	ProvenanceProdMaskMasked Provenance = "prodmask-masked"
-	ProvenanceModified       Provenance = "modified"
-)
+// GateResult reports the outcome of a LoadGate check.
+type GateResult struct {
+	Provenance Provenance
+	Summary    string
+}
 
 // LoadGate is an optional pre-load hook invoked before an instance is created
 // or booted from a dump. Standalone dbbox leaves it nil; embedders such as
 // ProdMask supply a fail-closed privacy/evidence gate.
-type LoadGate func(ctx context.Context, dumpPath string) (Provenance, error)
+type LoadGate func(ctx context.Context, dumpPath string, opts GateOptions) (GateResult, error)
 
 // Options configures a sandbox Manager instance.
 type Options struct {
@@ -32,6 +35,8 @@ type Options struct {
 	CacheDir string
 	// StateDir overrides per-caller instance state storage.
 	StateDir string
+	// RuntimeDir overrides ephemeral socket/IPC directory storage.
+	RuntimeDir string
 	// SelfCmd specifies the hidden argv prefix used when self-execing the
 	// supervisor or watchdog (e.g. ["__supervise"] in dbbox, or
 	// ["sandbox", "__supervise"] when embedded in prodmask).

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="640" height="240" role="img" aria-label="dbbox by ProdMask">
+  <defs>
+    <linearGradient id="light-r1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#0EA5E9" />
+    </linearGradient>
+    <linearGradient id="light-r2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+    <linearGradient id="light-r3" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1D4ED8" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(8, 6) scale(0.9)">
+    <path d="M 60 11 L 100 33.5 L 87 41 L 60 26 L 33 41 L 20 33.5 Z" fill="url(#light-r1)" />
+    <path d="M 18 36.5 L 31 44 L 31 75.5 L 58.2 91 L 58.2 106.5 L 18 83.5 Z" fill="url(#light-r2)" />
+    <path d="M 102 36.5 L 102 83.5 L 61.8 106.5 L 61.8 91 L 89 75.5 L 89 44 Z" fill="url(#light-r3)" />
+    <ellipse cx="60" cy="49" rx="15" ry="6" fill="#0F172A" />
+    <path d="M 45 55 A 15 6 0 0 0 75 55 L 75 61.5 A 15 6 0 0 1 45 61.5 Z" fill="#0EA5E9" />
+    <path d="M 45 66 A 15 6 0 0 0 75 66 L 75 72.5 A 15 6 0 0 1 45 72.5 Z" fill="#1D4ED8" />
+  </g>
+  <text x="122" y="68" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="50" font-weight="700" fill="#0F172A" letter-spacing="-0.03em">dbbox</text>
+  <text x="124" y="90" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="500" fill="#64748B" letter-spacing="0.02em">by ProdMask</text>
+</svg>

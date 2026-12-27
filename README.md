@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/dbbox-logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/dbbox-logo-light.svg">
+    <img alt="dbbox by ProdMask" src="./assets/dbbox-logo-light.svg" width="320">
+  </picture>
+</p>
+
 # dbbox
 
 **Fast, Docker-less local MySQL & MariaDB sandboxes with instant snapshots** — by [ProdMask](https://github.com/ProdMask/ProdMask).

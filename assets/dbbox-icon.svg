@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" role="img" aria-label="dbbox icon">
+  <defs>
+    <linearGradient id="dbbox-r1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67E8F9" />
+      <stop offset="100%" stop-color="#0EA5E9" />
+    </linearGradient>
+    <linearGradient id="dbbox-r2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+    <linearGradient id="dbbox-r3" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1D4ED8" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+  </defs>
+  <path d="M 60 11 L 100 33.5 L 87 41 L 60 26 L 33 41 L 20 33.5 Z" fill="url(#dbbox-r1)" />
+  <path d="M 18 36.5 L 31 44 L 31 75.5 L 58.2 91 L 58.2 106.5 L 18 83.5 Z" fill="url(#dbbox-r2)" />
+  <path d="M 102 36.5 L 102 83.5 L 61.8 106.5 L 61.8 91 L 89 75.5 L 89 44 Z" fill="url(#dbbox-r3)" />
+  <ellipse cx="60" cy="49" rx="15" ry="6" fill="#67E8F9" />
+  <path d="M 45 55 A 15 6 0 0 0 75 55 L 75 61.5 A 15 6 0 0 1 45 61.5 Z" fill="#22D3EE" />
+  <path d="M 45 66 A 15 6 0 0 0 75 66 L 75 72.5 A 15 6 0 0 1 45 72.5 Z" fill="#0EA5E9" />
+</svg>
