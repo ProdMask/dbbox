@@ -26,6 +26,7 @@ type Config struct {
 	AppName        string
 	Version        string
 	SandboxOptions sandbox.Options
+	SelfUpdate     *SelfUpdateConfig
 	ManagerFactory func(opts sandbox.Options) (*manager.Manager, error)
 	Stdin          io.Reader
 	Stdout         io.Writer
@@ -33,7 +34,12 @@ type Config struct {
 	Getenv         func(string) string
 	Getwd          func() (string, error)
 
-	cmdPrefix string
+	cmdPrefix        string
+	viaSandboxPrefix bool
+}
+
+func (c Config) selfUpdateEnabled() bool {
+	return c.SelfUpdate != nil && !c.viaSandboxPrefix
 }
 
 func (c Config) cmdName() string {
@@ -88,6 +94,7 @@ func Run(ctx context.Context, args []string, cfg Config) int {
 	// Support transparent "sandbox <subcmd>" prefix dispatch for embedders
 	// while keeping top-level aliases ("up", "down", "snap", ...) identical.
 	viaSandboxPrefix := len(args) > 0 && args[0] == "sandbox"
+	cfg.viaSandboxPrefix = viaSandboxPrefix
 	if viaSandboxPrefix {
 		args = args[1:]
 	}
@@ -143,6 +150,8 @@ func Run(ctx context.Context, args []string, cfg Config) int {
 		return runSnap(ctx, rest, cfg)
 	case "engine":
 		return runEngine(ctx, rest, cfg)
+	case "update", "self-update":
+		return runUpdate(ctx, rest, cfg)
 	default:
 		err := sandbox.NewExitErrorWithHint(
 			sandbox.ExitUsage,
@@ -269,6 +278,16 @@ func runHelp(args []string, cfg Config) int {
 		printSnapUsage(cfg.Stdout, cfg)
 	case "engine":
 		printEngineUsage(cfg.Stdout, cfg)
+	case "update", "self-update":
+		if !cfg.selfUpdateEnabled() {
+			return reportError(cfg, sandbox.NewExitErrorWithHint(
+				sandbox.ExitUsage,
+				fmt.Sprintf("unknown help topic %q", topic),
+				fmt.Sprintf("run '%s help' to list available commands", cfg.cmdName()),
+				nil,
+			))
+		}
+		printUpdateUsage(cfg.Stdout, cfg)
 	case "version":
 		fmt.Fprintf(cfg.Stdout, "Usage: %s version [--json]\n", cfg.AppName)
 	default:
@@ -283,6 +302,10 @@ func runHelp(args []string, cfg Config) int {
 }
 
 func printRootUsage(w io.Writer, cfg Config) {
+	updateLine := ""
+	if cfg.selfUpdateEnabled() {
+		updateLine = "  update    Check for or install the latest release from GitHub\n"
+	}
 	fmt.Fprintf(w, `%s %s — Docker-less local MySQL & MariaDB sandboxes
 
 Usage:
@@ -309,11 +332,11 @@ Snapshots & Engine Cache:
   engine    Manage verified local engine binaries (install, ls, verify, rm)
 
 Meta Commands:
-  version   Print CLI version
+%s  version   Print CLI version
   help      Show help for a command
 
 Run '%s help <command>' or '%s <command> --help' for command-specific flags.
-`, cfg.AppName, cfg.Version, cfg.AppName, cfg.AppName, cfg.AppName, cfg.AppName)
+`, cfg.AppName, cfg.Version, cfg.AppName, cfg.AppName, updateLine, cfg.AppName, cfg.AppName)
 }
 
 // --- Flag Parsing Helpers ---

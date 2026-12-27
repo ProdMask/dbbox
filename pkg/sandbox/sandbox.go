@@ -8,8 +8,9 @@ package sandbox
 
 import "context"
 
-// Version identifies the current dbbox module version.
-const Version = "0.0.0-dev"
+// Version identifies the current dbbox module version. Release builds may
+// override it via -ldflags "-X github.com/ProdMask/dbbox/pkg/sandbox.Version=vX.Y.Z".
+var Version = "0.0.0-dev"
 
 // GateOptions controls pre-load dump verification passed into LoadGate.
 type GateOptions struct {
