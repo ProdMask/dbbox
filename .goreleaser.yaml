@@ -1,0 +1,87 @@
+version: 2
+
+project_name: dbbox
+
+before:
+  hooks:
+    - go vet ./...
+
+builds:
+  - id: dbbox
+    main: ./cmd/dbbox
+    binary: dbbox
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version=v{{.Version}} -X github.com/ProdMask/dbbox/pkg/sandbox.Version=v{{.Version}}
+
+archives:
+  - id: default
+    ids:
+      - dbbox
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: "checksums.txt"
+  algorithm: sha256
+
+changelog:
+  sort: asc
+  use: github
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - "Merge pull request"
+      - "Merge branch"
+
+release:
+  github:
+    owner: ProdMask
+    name: dbbox
+  draft: false
+  prerelease: auto
+
+# Uncomment once ProdMask/homebrew-tap and ProdMask/scoop-bucket repositories
+# are created and HOMEBREW_TAP_TOKEN / SCOOP_BUCKET_TOKEN secrets are configured:
+#
+# brews:
+#   - name: dbbox
+#     repository:
+#       owner: ProdMask
+#       name: homebrew-tap
+#       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+#     homepage: "https://github.com/ProdMask/dbbox"
+#     description: "Fast, Docker-less local MySQL & MariaDB sandboxes with instant CoW snapshots"
+#     license: "Apache-2.0"
+#     test: |
+#       system "#{bin}/dbbox", "version"
+#
+# scoops:
+#   - name: dbbox
+#     repository:
+#       owner: ProdMask
+#       name: scoop-bucket
+#       token: "{{ .Env.SCOOP_BUCKET_TOKEN }}"
+#     homepage: "https://github.com/ProdMask/dbbox"
+#     description: "Fast, Docker-less local MySQL & MariaDB sandboxes with instant CoW snapshots"
+#     license: "Apache-2.0"

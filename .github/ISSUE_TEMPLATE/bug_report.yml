@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a bug, crash, or platform issue in dbbox
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the issue and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: dbbox version
+      description: Output of `dbbox version`
+      placeholder: "dbbox v0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system & architecture
+      options:
+        - Linux (amd64)
+        - Linux (arm64)
+        - macOS (arm64 / Apple Silicon)
+        - macOS (amd64 / Intel)
+        - Windows (amd64)
+        - Windows (arm64)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: filesystem
+    attributes:
+      label: Filesystem & database engine
+      description: e.g., APFS / ext4 / btrfs / XFS / NTFS / ReFS and `mysql@8.4`, `mariadb@11.8`, or `--engine-dir`
+      placeholder: "APFS, mysql@8.4"
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Commands run (please redact any sensitive SQL or credentials)
+      placeholder: |
+        1. dbbox up --engine mysql@8.4 --name repro
+        2. dbbox snap save repro clean
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output / logs
+      description: Paste stderr output or relevant lines from `dbbox logs <name>` (no real customer data or passwords).
+      render: text
