@@ -1,0 +1,58 @@
+name: Real engines
+
+# Runs dbbox against the real MySQL and MariaDB servers: downloads the archives,
+# and uses the packages of Homebrew and Ubuntu where MariaDB publishes none.
+# Started by hand, or by a push to a branch engines/..., before a release.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["engines/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  engines:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+          - os: ubuntu-24.04
+          - os: ubuntu-24.04-arm
+            installed: mariadb@10.11
+          - os: macos-15
+            installed: mariadb@11.8
+          - os: macos-15-intel
+            installed: mariadb@11.8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          check-latest: true
+
+      - name: Install libraries the servers need
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libaio1t64 libnuma1 libncurses6
+
+      - name: Install MariaDB from Ubuntu
+        if: runner.os == 'Linux' && matrix.installed
+        run: sudo apt-get install -y mariadb-server
+
+      - name: Install MariaDB from Homebrew
+        if: runner.os == 'macOS' && matrix.installed
+        run: brew install ${{ matrix.installed }}
+
+      - name: Test
+        run: go test -tags engines -count=1 -v -timeout 70m ./test/engines
+        env:
+          DBBOX_TEST_INSTALLED: ${{ matrix.installed }}

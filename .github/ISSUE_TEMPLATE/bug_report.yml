@@ -28,8 +28,7 @@ body:
         - Linux (arm64)
         - macOS (arm64 / Apple Silicon)
         - macOS (amd64 / Intel)
-        - Windows (amd64)
-        - Windows (arm64)
+        - Windows (x64)
         - Other
     validations:
       required: true
@@ -40,6 +39,16 @@ body:
       label: Filesystem & database engine
       description: e.g., APFS / ext4 / btrfs / XFS / NTFS / ReFS and `mysql@8.4`, `mariadb@11.8`, or `--engine-dir`
       placeholder: "APFS, mysql@8.4"
+
+  - type: dropdown
+    id: server
+    attributes:
+      label: Where does the database server come from?
+      options:
+        - Downloaded by dbbox
+        - Homebrew
+        - apt or dnf
+        - "--engine-dir"
 
   - type: textarea
     id: repro

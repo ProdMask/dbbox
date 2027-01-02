@@ -18,6 +18,7 @@ bin/
 .data/
 .runs/
 *.sql
+!/internal/sandbox/loader/testdata/dumps/*.sql
 *.sql.gz
 *.sql.zst
 *.key
