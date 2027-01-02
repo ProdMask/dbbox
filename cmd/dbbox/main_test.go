@@ -42,8 +42,15 @@ func TestSignalContext_SecondSignalEndsTheProcess(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 		_ = cmd.Process.Signal(syscall.SIGINT)
 	}
-	timer := time.AfterFunc(5*time.Second, func() { _ = cmd.Process.Kill() })
-	defer timer.Stop()
+	go func() { // the one above may have come too early
+		for range 100 {
+			time.Sleep(50 * time.Millisecond)
+			if cmd.Process.Signal(syscall.SIGINT) != nil {
+				return
+			}
+		}
+		_ = cmd.Process.Kill()
+	}()
 	_ = cmd.Wait()
 	if ws := cmd.ProcessState.Sys().(syscall.WaitStatus); ws.Signal() != syscall.SIGINT {
 		t.Fatalf("process ended with %v, want SIGINT", cmd.ProcessState)

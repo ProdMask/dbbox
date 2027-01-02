@@ -9,12 +9,14 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -57,6 +59,30 @@ func Engine(t testing.TB) string {
 		}
 	}
 	return dir
+}
+
+// FreePort returns a port that nobody listens on. It is not from the range that the
+// system takes for connections, nor from that of dbbox: it has to stay free for a while.
+func FreePort(t testing.TB) int {
+	t.Helper()
+	for range 100 {
+		port := 10000 + rand.IntN(13000)
+		ln, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
+		if err == nil {
+			_ = ln.Close()
+			return port
+		}
+	}
+	t.Fatal("no free port")
+	return 0
+}
+
+// Warnings returns warnings without the one about a long path, which depends on the
+// temp folder of the computer.
+func Warnings(warnings []string) []string {
+	return slices.DeleteFunc(slices.Clone(warnings), func(w string) bool {
+		return strings.HasPrefix(w, "Windows datadir path ")
+	})
 }
 
 // Main plays the program that this process was started as. TestMain must call it in

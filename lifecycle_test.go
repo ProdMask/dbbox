@@ -294,7 +294,7 @@ func TestUpWarnsAboutSettingsThatWait(t *testing.T) {
 	f, ctx := newFixture(t), timeout(t)
 	first, err := f.Up(ctx, f.up("shop"))
 	must(t, err)
-	second, err := f.Up(ctx, dbbox.UpOptions{Name: "shop", Port: freePort(t), BufferPool: "128M"})
+	second, err := f.Up(ctx, dbbox.UpOptions{Name: "shop", Port: standin.FreePort(t), BufferPool: "128M"})
 	must(t, err)
 	said := strings.Join(second.Warnings, "\n")
 	if second.Port != first.Port || !strings.Contains(said, "--port") || !strings.Contains(said, "--buffer-pool 128M") {

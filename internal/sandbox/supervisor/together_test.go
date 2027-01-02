@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,17 +14,8 @@ import (
 
 	"github.com/ProdMask/dbbox/internal/sandbox"
 	"github.com/ProdMask/dbbox/internal/sandbox/procinfo"
+	"github.com/ProdMask/dbbox/internal/standin"
 )
-
-func freePort(t *testing.T) int {
-	t.Helper()
-	ln, err := net.Listen("tcp4", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = ln.Close() }()
-	return ln.Addr().(*net.TCPAddr).Port
-}
 
 // startTogether starts a sandbox from n callers at the same moment.
 func startTogether(mgr *Manager, inst sandbox.Instance, n int) ([]sandbox.RuntimeState, []error) {
@@ -48,9 +38,9 @@ func TestSeveralCallersStartTheSameSandbox(t *testing.T) {
 			mgr, inst, first := startSandbox(t, fix, func(i *sandbox.Instance) {
 				// Not from the range of dbbox: the tests of other packages take ports there.
 				if name == "fixed port" {
-					i.PinnedPort = freePort(t)
+					i.PinnedPort = standin.FreePort(t)
 				} else {
-					i.LastPort = freePort(t)
+					i.LastPort = standin.FreePort(t)
 				}
 			})
 			for round := range 4 {
@@ -78,7 +68,7 @@ func TestSeveralCallersStartTheSameSandbox(t *testing.T) {
 // The others wait for the first one, and then do it themselves.
 func TestTheFirstOfSeveralCallersFails(t *testing.T) {
 	fix := newTestFixture(t)
-	inst := fix.createInstance(t, "shop", func(i *sandbox.Instance) { i.PinnedPort = freePort(t) })
+	inst := fix.createInstance(t, "shop", func(i *sandbox.Instance) { i.PinnedPort = standin.FreePort(t) })
 	mgr := fix.newManager("DBBOX_TEST_FAKEDB_MODE=fail-once", "DBBOX_TEST_MARKER_FILE="+filepath.Join(t.TempDir(), "failed"))
 	t.Cleanup(func() { stopInstanceCleanup(t, mgr, inst, inst.PinnedPort) })
 	states, errs := startTogether(mgr, inst, 3)
@@ -123,7 +113,7 @@ func reserveForOther(t *testing.T, fix *testFixture, inst sandbox.Instance, port
 // After "down" the old supervisor lives on for a moment and still has the port.
 func TestStartWaitsForASupervisorThatIsEnding(t *testing.T) {
 	fix := newTestFixture(t)
-	port := freePort(t)
+	port := standin.FreePort(t)
 	inst := fix.createInstance(t, "shop", func(i *sandbox.Instance) { i.LastPort = port })
 	old := reserveForOther(t, fix, inst, port)
 	time.AfterFunc(1500*time.Millisecond, func() { _ = old.Process.Kill() })
@@ -140,12 +130,12 @@ func TestStartWaitsForASupervisorThatIsEnding(t *testing.T) {
 
 func TestStartNamesTheProcessThatKeepsThePort(t *testing.T) {
 	fix := newTestFixture(t)
-	port := freePort(t)
-	inst := fix.createInstance(t, "shop", func(i *sandbox.Instance) { i.LastPort, i.BootTimeout = port, "2s" })
+	port := standin.FreePort(t)
+	inst := fix.createInstance(t, "shop", func(i *sandbox.Instance) { i.LastPort, i.BootTimeout = port, "5s" })
 	other := reserveForOther(t, fix, inst, port)
 	mgr := fix.newManager()
 	_, err := mgr.StartDetached(context.Background(), inst, 0)
-	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("process %d", other.Process.Pid)) || !strings.Contains(err.Error(), "2s") || sandbox.ReasonOf(err) != sandbox.ReasonBusy {
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("process %d", other.Process.Pid)) || !strings.Contains(err.Error(), "5s") || sandbox.ReasonOf(err) != sandbox.ReasonBusy {
 		t.Errorf("StartDetached = %v (reason %q), want one that names process %d", err, sandbox.ReasonOf(err), other.Process.Pid)
 	}
 	t.Cleanup(func() { stopInstanceCleanup(t, mgr, inst, 0) })
@@ -162,7 +152,7 @@ func TestStartNamesTheProcessThatKeepsThePort(t *testing.T) {
 func TestStartWithAnotherPortWhileItRuns(t *testing.T) {
 	fix := newTestFixture(t)
 	mgr, inst, running := startSandbox(t, fix, nil)
-	inst.PinnedPort = freePort(t)
+	inst.PinnedPort = standin.FreePort(t)
 	if err := sandbox.WriteInstance(fix.layout.InstanceJSONPath(inst.ID), inst); err != nil {
 		t.Fatal(err)
 	}

@@ -209,20 +209,34 @@ func (m *Manager) lockEngine(ctx context.Context, key string) (*flock.FileLock, 
 	return lock, nil
 }
 
+// renameEngine renames an engine folder that is going to be deleted. On Windows it fails
+// while a file in it is open or a server runs from it.
+func renameEngine(dir, to string) error {
+	marker, _ := readMarker(dir)
+	server, _ := locateServerBinaryForOS(dir, marker.Family, marker.OS)
+	return sandbox.RetryWhileInUse(func() error {
+		// Windows 11 renames the folder although a program runs from it.
+		if err := sandbox.CheckProgramIdle(server); err != nil {
+			return err
+		}
+		return os.Rename(dir, to)
+	})
+}
+
 // clearEngineDir removes what is left of an earlier install.
 func clearEngineDir(dir string) error {
 	if _, err := os.Lstat(dir); err != nil {
 		return nil
 	}
 	if _, complete := readMarker(dir); complete {
-		// A server may still run from here. Windows then refuses the rename, and
-		// nothing is half deleted.
+		// A server may still run from here. On Windows this stops before anything is
+		// deleted then.
 		suffix, err := randomHex(6)
 		if err != nil {
 			return sandbox.NewExitError(sandbox.ExitRuntime, "generate folder name", err)
 		}
 		aside := dir + ".tmp-" + suffix
-		if err := sandbox.RenameWithRetry(dir, aside); err != nil {
+		if err := renameEngine(dir, aside); err != nil {
 			return sandbox.NewExitErrorWithHint(
 				sandbox.ExitRuntime,
 				fmt.Sprintf("cannot replace the damaged engine %q", dir),

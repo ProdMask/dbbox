@@ -195,7 +195,12 @@ func (m *Manager) StartDetached(ctx context.Context, inst sandbox.Instance, pref
 	}
 
 	// Not in the folder of the caller: on Windows nobody could delete it then.
-	cmd, stopsWithCaller, err := startDetachedProcess(program, m.Layout.StateDir, args, env, cancelR, readyW, devNull)
+	var cmd *exec.Cmd
+	var stopsWithCaller bool
+	err = sandbox.RetryWhileInUse(func() (err error) { // a virus scanner may look at a new copy
+		cmd, stopsWithCaller, err = startDetachedProcess(program, m.Layout.StateDir, args, env, cancelR, readyW, devNull)
+		return err
+	})
 	if err != nil && program != exe {
 		// The sandbox may have been removed just now. The supervisor says so then.
 		cmd, stopsWithCaller, err = startDetachedProcess(exe, m.Layout.StateDir, args, env, cancelR, readyW, devNull)

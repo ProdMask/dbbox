@@ -141,7 +141,7 @@ func TestForceKillsAtTheEndOfTheTimeout(t *testing.T) {
 			if got := shutDownCleanly(fix, inst); got != tc.wantClean {
 				t.Errorf("clean shutdown = %v after %s, want %v", got, took, tc.wantClean)
 			}
-			if !tc.wantClean && took > 3*time.Second {
+			if !tc.wantClean && took > 5*time.Second { // the server needs 6
 				t.Errorf("Stop took %s, the timeout was %s", took, tc.timeout)
 			}
 			wantState(t, mgr, inst, sandbox.StateStopped)

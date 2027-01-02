@@ -26,8 +26,7 @@ jobs:
             installed: mariadb@10.11
           - os: macos-15
             installed: mariadb@11.8
-          - os: macos-15-intel
-            installed: mariadb@11.8
+          - os: macos-15-intel # Homebrew has no MariaDB for it that is ready to use
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,9 +43,14 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libaio1t64 libnuma1 libncurses6
 
+      # GitHub's image has a MySQL, and its data folder is in the way.
       - name: Install MariaDB from Ubuntu
         if: runner.os == 'Linux' && matrix.installed
-        run: sudo apt-get install -y mariadb-server
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          sudo -E apt-get purge -y 'mysql-server*' 'mysql-client*'
+          sudo rm -rf /var/lib/mysql
+          sudo -E apt-get install -y mariadb-server
 
       - name: Install MariaDB from Homebrew
         if: runner.os == 'macOS' && matrix.installed

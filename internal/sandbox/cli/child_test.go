@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -158,6 +159,25 @@ func (c *childTest) expect(want ...string) {
 		case <-time.After(30 * time.Second):
 			c.t.Fatalf("no output, want %q", w)
 		}
+	}
+}
+
+// expectTogether reads lines that two processes write at the same moment.
+func (c *childTest) expectTogether(want ...string) {
+	c.t.Helper()
+	var got []string
+	for range want {
+		select {
+		case line := <-c.lines:
+			got = append(got, line)
+		case <-time.After(30 * time.Second):
+			c.t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		c.t.Fatalf("got %q, want %q", got, want)
 	}
 }
 

@@ -903,15 +903,15 @@ func (m *Manager) RemoveCached(ctx context.Context, spec sandbox.EngineSpec, pru
 	return engines, nil
 }
 
-// removeEngineDir deletes the folder of an engine. A file of it that is in use
-// stops this before anything is deleted: on Windows the rename fails.
+// removeEngineDir deletes the folder of an engine. On Windows a server that runs from
+// it, or another file in use, stops this before anything is deleted.
 func (m *Manager) removeEngineDir(dir string) error {
 	suffix, err := randomHex(6)
 	if err != nil {
 		return sandbox.NewExitError(sandbox.ExitRuntime, "generate folder name", err)
 	}
 	aside := dir + ".tmp-" + suffix
-	if err := sandbox.RenameWithRetry(dir, aside); err != nil {
+	if err := renameEngine(dir, aside); err != nil {
 		return sandbox.NewExitErrorWithHint(
 			sandbox.ExitRuntime,
 			fmt.Sprintf("engine folder %q is in use, nothing was deleted", dir),

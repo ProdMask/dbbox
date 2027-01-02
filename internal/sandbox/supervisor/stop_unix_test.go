@@ -3,6 +3,9 @@
 package supervisor
 
 import (
+	"os/exec"
+	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -19,6 +22,12 @@ func TestStopWithAHangingSupervisor(t *testing.T) {
 	}
 	wake := func() { _ = syscall.Kill(rt.SupervisorPID, syscall.SIGCONT) }
 	defer wake()
+	if !waitUntil(10*time.Second, func() bool { // until then it still answers
+		state, _ := exec.Command("ps", "-o", "stat=", "-p", strconv.Itoa(rt.SupervisorPID)).Output()
+		return strings.HasPrefix(strings.TrimSpace(string(state)), "T")
+	}) {
+		t.Fatal("the supervisor goes on")
+	}
 
 	if took, err := stopLocked(t, mgr, inst, StopOpts{Fast: true, Timeout: 30 * time.Second}); err != nil || took > 15*time.Second {
 		t.Errorf("Stop = %v after %s", err, took)

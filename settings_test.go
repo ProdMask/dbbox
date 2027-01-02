@@ -12,16 +12,6 @@ import (
 	"github.com/ProdMask/dbbox/internal/standin"
 )
 
-func unusedPort(t *testing.T) int {
-	t.Helper()
-	free, err := net.Listen("tcp4", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = free.Close() }()
-	return free.Addr().(*net.TCPAddr).Port
-}
-
 // Negative numbers and "default" are only for callers. Inside they have other names.
 func TestOptionsThatSwitchASettingBack(t *testing.T) {
 	got := UpOptions{Port: -1, TTL: -1, IdleTTL: -time.Hour, SQLMode: "default"}.internal()
@@ -58,7 +48,7 @@ func TestUpAfterAPortThatWasTaken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	inst.LastPort = unusedPort(t)
+	inst.LastPort = standin.FreePort(t)
 	if err := sandbox.WriteInstance(path, inst); err != nil {
 		t.Fatal(err)
 	}
@@ -81,12 +71,12 @@ func TestUpAfterAPortThatWasTaken(t *testing.T) {
 	stop()
 
 	// A fixed port that is taken later.
-	fixed := unusedPort(t)
+	fixed := standin.FreePort(t)
 	if res, err := m.Up(ctx, UpOptions{Name: "shop", Port: fixed}); err != nil || res.Port != fixed {
 		t.Fatalf("Up: port %d, %v, want %d", res.Port, err, fixed)
 	}
 	stop()
-	if res, err := m.Up(ctx, UpOptions{Name: "shop", Port: -1}); err != nil || res.Port == fixed || len(res.Warnings) > 0 {
+	if res, err := m.Up(ctx, UpOptions{Name: "shop", Port: -1}); err != nil || res.Port == fixed || len(standin.Warnings(res.Warnings)) > 0 {
 		t.Errorf("Up with Port -1: port %d, %q, %v", res.Port, res.Warnings, err)
 	}
 }

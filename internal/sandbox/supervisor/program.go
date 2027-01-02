@@ -28,20 +28,17 @@ func isTemporaryProgram(exe, temp string) bool {
 	}
 }
 
-// link is replaced in tests.
-var link = os.Link
-
-// ownProgram gives the program exe a second name in the folder of a sandbox and
-// returns it. Windows deletes a program file that runs only when it has another name.
-// It is a copy when the folder is on another drive, and exe itself when that fails,
-// too. The caller holds the global lock: another command may do the same.
+// ownProgram copies the program exe into the folder of a sandbox and returns the copy,
+// or exe itself when that fails. Windows doesn't delete a program file that runs. A
+// second name for the same file is not enough: DeleteFile on Windows Server 2022 then
+// refuses both. The caller holds the global lock: another command may do the same.
 func ownProgram(exe, instDir string) string {
 	src, err := os.Stat(exe)
 	if err != nil {
 		return exe
 	}
 	own := filepath.Join(instDir, filepath.Base(exe))
-	if have, err := os.Stat(own); err == nil && (os.SameFile(src, have) || have.Size() == src.Size() && have.ModTime().Equal(src.ModTime())) {
+	if have, err := os.Stat(own); err == nil && have.Size() == src.Size() && have.ModTime().Equal(src.ModTime()) {
 		return own
 	}
 	free := ""
@@ -53,25 +50,21 @@ func ownProgram(exe, instDir string) string {
 	if !deleteIdle(own) {
 		_ = os.Rename(own, free)
 	}
-	if link(exe, own) != nil && copyProgram(exe, own, src.ModTime()) != nil {
+	if copyProgram(exe, own, src.ModTime()) != nil {
 		return exe
 	}
 	return own
 }
 
 // deleteIdle deletes the file path unless it is a program that runs, and reports whether
-// the name is free. Windows deletes one of several names of a running program, too. The
-// name that is left may be the one that "go test" wants to delete, and then it can't.
+// the name is free.
 func deleteIdle(path string) bool {
-	f, err := os.OpenFile(path, os.O_WRONLY, 0) // fails for a program that runs
-	if err != nil {
-		return errors.Is(err, os.ErrNotExist)
-	}
-	_ = f.Close()
-	return os.Remove(path) == nil
+	err := os.Remove(path)
+	return err == nil || errors.Is(err, os.ErrNotExist)
 }
 
-func copyProgram(from, to string, modTime time.Time) error {
+// copyProgram is replaced in tests.
+var copyProgram = func(from, to string, modTime time.Time) error {
 	src, err := os.Open(from)
 	if err != nil {
 		return err

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ProdMask/dbbox/internal/sandbox"
 	"github.com/ProdMask/dbbox/internal/sandbox/flock"
@@ -14,9 +15,11 @@ import (
 
 func lockInstance(t *testing.T, layout sandbox.Layout, id string) *flock.FileLock {
 	t.Helper()
-	lock, ok, err := flock.TryAcquire(layout.InstanceLockPath(id))
-	if err != nil || !ok {
-		t.Fatalf("instance lock of %s: ok=%v err=%v", id, ok, err)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	lock, err := flock.Acquire(ctx, layout.InstanceLockPath(id))
+	if err != nil {
+		t.Fatalf("instance lock of %s: %v", id, err)
 	}
 	return lock
 }

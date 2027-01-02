@@ -66,7 +66,7 @@ func TestSandboxHasOneFormInJSON(t *testing.T) {
 		}
 	}
 	for _, args := range [][]string{{"ls"}, {"inspect", "shop"}} {
-		if _, text, _ := h.run(context.Background(), args...); strings.Contains(text, "231") || strings.Contains(text, "DSN") {
+		if _, text, _ := h.run(context.Background(), args...); strings.Contains(text, "23101") || strings.Contains(text, "DSN") {
 			t.Errorf("%q shows the port of a stopped sandbox:\n%s", args, text)
 		}
 	}

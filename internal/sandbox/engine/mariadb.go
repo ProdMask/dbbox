@@ -83,6 +83,9 @@ func (d *mariadbDriver) systemCandidateDirs(goos, series string) []string {
 	if len(d.systemSearchPaths) > 0 {
 		return append([]string(nil), d.systemSearchPaths...)
 	}
+	if !SearchInstalled {
+		return nil
+	}
 	var dirs []string
 	switch goos {
 	case "darwin":

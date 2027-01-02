@@ -30,6 +30,7 @@ import (
 const fakeClientHelperEnv = "DBBOX_MANAGER_TEST_FAKE_CLIENT"
 
 func TestMain(m *testing.M) {
+	engine.SearchInstalled = false
 	proctest.Main()
 	serverVersionMain()
 	embedderMain()
@@ -1131,10 +1132,14 @@ func TestUpExistingInstanceAttachRestartAndRecreate(t *testing.T) {
 	if _, err := h.mgr.Down(ctx, DownOptions{Name: "appbox"}); err != nil {
 		t.Fatalf("Down: %v", err)
 	}
+	cpus := 2
+	if runtime.GOOS == "darwin" {
+		cpus = 0 // there is no --cpus, see TestCheckCPUs
+	}
 	resRestart, err := h.mgr.Up(ctx, UpOptions{
 		Name:     "appbox",
 		RAM:      "128M",
-		CPUs:     2,
+		CPUs:     cpus,
 		Timezone: "-05:00",
 		SQLMode:  "STRICT_ALL_TABLES",
 		TTL:      "2h",
@@ -1146,7 +1151,7 @@ func TestUpExistingInstanceAttachRestartAndRecreate(t *testing.T) {
 	if resRestart.Action == UpAttached || resRestart.Instance.ID != res1.Instance.ID {
 		t.Fatalf("expected restart of same ID %s, got %+v", res1.Instance.ID, resRestart)
 	}
-	if resRestart.Instance.RAM != "128M" || resRestart.Instance.CPUs != 2 ||
+	if resRestart.Instance.RAM != "128M" || resRestart.Instance.CPUs != cpus ||
 		resRestart.Instance.Timezone != "-05:00" || resRestart.Instance.SQLMode != "STRICT_ALL_TABLES" ||
 		resRestart.Instance.TTL != "2h" || resRestart.Instance.IdleTTL != "30m" {
 		t.Fatalf("mutable flags not persisted on restart: %+v", resRestart.Instance)

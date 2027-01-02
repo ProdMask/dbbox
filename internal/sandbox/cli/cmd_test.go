@@ -30,6 +30,7 @@ import (
 const testHelperEnv = "DBBOX_CLI_TEST_HELPER"
 
 func TestMain(m *testing.M) {
+	engine.SearchInstalled = false
 	cli.ChildTestMain()
 	if mode := os.Getenv(testHelperEnv); mode != "" {
 		os.Exit(runTestHelper(mode, os.Args[1:]))

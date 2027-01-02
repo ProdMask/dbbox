@@ -58,7 +58,8 @@ func TestRunChild_SignalReachesWhatTheCommandStarted(t *testing.T) {
 	c.startWithoutTerminal()
 	c.expect("ready")
 	c.signal(syscall.SIGTERM)
-	c.expect("got terminated", "ended true 143 <nil>", "cleaned")
+	c.expectTogether("got terminated", "ended true 143 <nil>")
+	c.expect("cleaned")
 }
 
 func TestRunChild_KillsAfterTheDelay(t *testing.T) {

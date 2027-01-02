@@ -123,5 +123,6 @@ func TestRunChild_SignalInATerminalScriptReachesWhatTheCommandStarted(t *testing
 	c.startOnTerminal()
 	c.expect("ready")
 	c.signal(syscall.SIGTERM)
-	c.expect("got terminated", "ended true 143 <nil>", "cleaned")
+	c.expectTogether("got terminated", "ended true 143 <nil>")
+	c.expect("cleaned")
 }

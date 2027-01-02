@@ -139,6 +139,22 @@ func RetryWhileInUse(op func() error) error {
 	return retryTransient(retryInitialDelay, retryMaxElapsed, isTransientWinFileErr, op)
 }
 
+// CheckProgramIdle returns an error while Windows runs the program file path: nobody can
+// write to the file then. On other systems it returns nil.
+func CheckProgramIdle(path string) error {
+	if runtime.GOOS != "windows" {
+		return nil
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if err == nil {
+		return f.Close()
+	}
+	if errors.Is(err, winErrSharingViolation) {
+		return err
+	}
+	return nil
+}
+
 func isTransientWinFileErr(err error) bool {
 	if runtime.GOOS != "windows" {
 		return false

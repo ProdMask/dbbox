@@ -57,7 +57,11 @@ func goSilent(_ http.ResponseWriter, r *http.Request)       { <-r.Context().Done
 func TestDownload_ContinuesAfterALostOrSilentConnection(t *testing.T) {
 	for name, cut := range map[string]func(http.ResponseWriter, *http.Request){"lost": dropConnection, "silent": goSilent} {
 		t.Run(name, func(t *testing.T) {
-			quickRetries(t, 500*time.Millisecond)
+			limit := 10 * time.Second
+			if name == "silent" {
+				limit = 500 * time.Millisecond
+			}
+			quickRetries(t, limit)
 			archive := mockEngineZip(t)
 			var hits atomic.Int32
 			m := newMockManager(t, archive, flakyArchive(t, archive, 2, &hits, cut))

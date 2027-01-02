@@ -38,7 +38,7 @@ func cancelOnBrokenStdout(cancel func()) {
 	go func() {
 		// The signal comes for every pipe and socket, not only for stdout.
 		for range broken {
-			stdout := []unix.PollFd{{Fd: 1}}
+			stdout := []unix.PollFd{{Fd: 1, Events: unix.POLLHUP}} // macOS tells only what it is asked for
 			if n, err := unix.Poll(stdout, 0); err == nil && n > 0 && stdout[0].Revents&(unix.POLLERR|unix.POLLHUP) != 0 {
 				cancel()
 				return

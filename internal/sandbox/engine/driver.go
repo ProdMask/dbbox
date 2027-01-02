@@ -113,6 +113,10 @@ type Driver interface {
 	ClientBinary(basedir string) (string, bool)
 }
 
+// SearchInstalled is false in tests, so that a server that is installed on the computer
+// doesn't change what they see.
+var SearchInstalled = true
+
 // DriverFor returns the Driver implementation for the requested engine family
 // ("mysql" or "mariadb"), or ExitUsage (2) for unsupported families.
 func DriverFor(family string) (Driver, error) {

@@ -4,12 +4,9 @@ package loader
 
 import (
 	"context"
-	"io"
-	"os"
 	"path/filepath"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/ProdMask/dbbox/internal/sandbox"
 )
@@ -17,27 +14,25 @@ import (
 // "--from <(zcat x.gz)" and "--from /dev/stdin" name a pipe. What is read from it
 // before the load is lost.
 func TestInspectDoesNotReadFromAPipe(t *testing.T) {
-	pipe := filepath.Join(t.TempDir(), "dump")
-	if err := syscall.Mkfifo(pipe, 0o600); err != nil {
+	path := filepath.Join(t.TempDir(), "dump")
+	if err := syscall.Mkfifo(path, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	f, err := os.OpenFile(pipe, os.O_RDWR, 0)
+	// Without waiting: a read from an empty pipe fails at once.
+	pipe, err := syscall.Open(path, syscall.O_RDWR|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = syscall.Close(pipe) }()
 	const text = "SELECT 1;\n"
-	if _, err := f.WriteString(text); err != nil {
+	if _, err := syscall.Write(pipe, []byte(text)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := New(nil).Inspect(context.Background(), pipe, sandbox.GateOptions{}); err != nil {
+	if _, err := New(nil).Inspect(context.Background(), path, sandbox.GateOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	got := make([]byte, len(text))
-	if err := f.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := io.ReadFull(f, got); err != nil || string(got) != text {
-		t.Errorf("left in the pipe: %q, %v", got, err)
+	got := make([]byte, 2*len(text))
+	if n, err := syscall.Read(pipe, got); err != nil || string(got[:n]) != text {
+		t.Errorf("left in the pipe: %q, %v", got[:max(n, 0)], err)
 	}
 }

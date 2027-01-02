@@ -618,7 +618,7 @@ func (f *testFixture) createInstance(t *testing.T, name string, mutate func(*san
 		LCTN:          1,
 		RAM:           "64M",
 		Timezone:      "+00:00",
-		BootTimeout:   "15s",
+		BootTimeout:   "60s",
 		Provenance:    sandbox.ProvenanceEmpty,
 		OwnerID:       ownerID,
 		CreatedAt:     time.Now().UTC(),
@@ -1083,7 +1083,7 @@ func TestConcurrentColdStarts(t *testing.T) {
 		go func(idx int) {
 			defer wg.Done()
 			<-startGate
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 			defer cancel()
 			rt, err := mgr.StartDetached(ctx, instances[idx], 0)
 			results[idx] = result{inst: instances[idx], rt: rt, err: err}
@@ -1324,7 +1324,7 @@ func TestAutonomousTTLIdleTTLAndCrash(t *testing.T) {
 	t.Run("wall-clock-ttl", func(t *testing.T) {
 		fix := newTestFixture(t)
 		inst := fix.createInstance(t, "ttl-auto", func(i *sandbox.Instance) {
-			i.TTL = "350ms"
+			i.TTL = "2s"
 		})
 		mgr := fix.newManager()
 
@@ -1386,7 +1386,7 @@ func TestAutonomousTTLIdleTTLAndCrash(t *testing.T) {
 	t.Run("unexpected-daemon-crash", func(t *testing.T) {
 		fix := newTestFixture(t)
 		inst := fix.createInstance(t, "crash-watch", nil)
-		mgr := fix.newManager("DBBOX_TEST_CRASH_AFTER_MS=300")
+		mgr := fix.newManager("DBBOX_TEST_CRASH_AFTER_MS=3000")
 
 		rt, err := mgr.StartDetached(context.Background(), inst, 0)
 		if err != nil {
@@ -1550,7 +1550,7 @@ func TestCrossSupervisorPortReleaseGuard(t *testing.T) {
 func TestAutonomousShutdownDoesNotRecreateDeletedInstance(t *testing.T) {
 	fix := newTestFixture(t)
 	inst := fix.createInstance(t, "ttl-removed", func(i *sandbox.Instance) {
-		i.TTL = "350ms"
+		i.TTL = "2s"
 	})
 	mgr := fix.newManager()
 

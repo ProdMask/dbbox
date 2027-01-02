@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/ProdMask/dbbox"
+	"github.com/ProdMask/dbbox/internal/sandbox/engine"
 	"github.com/ProdMask/dbbox/internal/standin"
 )
 
@@ -21,6 +22,7 @@ import (
 const countEnv = "DBBOX_TEST_COMMANDS_ONLY"
 
 func TestMain(m *testing.M) {
+	engine.SearchInstalled = false
 	if count := os.Getenv(countEnv); count != "" && !strings.HasPrefix(filepath.Base(os.Args[0]), "mariadb") {
 		f, err := os.OpenFile(count, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 		if err != nil {

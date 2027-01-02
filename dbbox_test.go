@@ -296,9 +296,10 @@ func TestVersion(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
+	engine.SearchInstalled = false
 	RunIfSupervisor()
 	standin.Main()
-	// No test may download anything or find the settings of this computer.
+	// No test may download anything or find the settings or servers of this computer.
 	for _, name := range []string{"DBBOX_HOME", "DBBOX_CACHE", "DBBOX_ENGINE", "DBBOX_ENGINE_DIR", "DBBOX_MIRROR_URL"} {
 		_ = os.Unsetenv(name)
 	}

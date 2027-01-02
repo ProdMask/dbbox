@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,14 +21,6 @@ import (
 	"github.com/ProdMask/dbbox/internal/standin"
 )
 
-func freePort(t *testing.T) int {
-	t.Helper()
-	ln, err := net.Listen("tcp4", "127.0.0.1:0")
-	must(t, err)
-	defer func() { _ = ln.Close() }()
-	return ln.Addr().(*net.TCPAddr).Port
-}
-
 // ownPort gives a stopped sandbox a port that only this test uses, as if it had got
 // it by itself. All packages take their ports from the same range at the same time.
 func ownPort(t *testing.T, stopped dbbox.Sandbox) int {
@@ -37,7 +28,7 @@ func ownPort(t *testing.T, stopped dbbox.Sandbox) int {
 	path := filepath.Join(filepath.Dir(stopped.DataDir), "instance.json")
 	inst, err := sandbox.ReadInstance(path)
 	must(t, err)
-	inst.LastPort = freePort(t)
+	inst.LastPort = standin.FreePort(t)
 	must(t, sandbox.WriteInstance(path, inst))
 	return inst.LastPort
 }
@@ -45,7 +36,7 @@ func ownPort(t *testing.T, stopped dbbox.Sandbox) int {
 // The packages of "go test ./..." run at the same time, each with its own Up.
 func TestUpFromSeveralCallersAfterDown(t *testing.T) {
 	f, ctx := newFixture(t), timeout(t)
-	for _, opts := range []dbbox.UpOptions{f.up("automatic"), {Name: "fixed", Engine: "mariadb@11.8", EngineDir: f.engine, Port: freePort(t)}} {
+	for _, opts := range []dbbox.UpOptions{f.up("automatic"), {Name: "fixed", Engine: "mariadb@11.8", EngineDir: f.engine, Port: standin.FreePort(t)}} {
 		first, err := f.Up(ctx, opts)
 		must(t, err)
 		must(t, f.Down(ctx, opts.Name, dbbox.DownOptions{}))
@@ -57,7 +48,7 @@ func TestUpFromSeveralCallersAfterDown(t *testing.T) {
 			var wg sync.WaitGroup
 			for range 4 {
 				wg.Go(func() {
-					if res, err := f.Up(ctx, dbbox.UpOptions{Name: opts.Name}); err != nil || res.Port != port || len(res.Warnings) > 0 {
+					if res, err := f.Up(ctx, dbbox.UpOptions{Name: opts.Name}); err != nil || res.Port != port || len(standin.Warnings(res.Warnings)) > 0 {
 						t.Errorf("%s: port %d, warnings %q, %v, want port %d", opts.Name, res.Port, res.Warnings, err, port)
 					}
 				})
@@ -72,7 +63,7 @@ func TestUpFromSeveralCallersAfterDown(t *testing.T) {
 func TestUpWhileASnapshotIsSaved(t *testing.T) {
 	f, ctx := newFixture(t), timeout(t)
 	opts := f.up("shop")
-	opts.Port = freePort(t)
+	opts.Port = standin.FreePort(t)
 	_, err := f.Up(ctx, opts)
 	must(t, err)
 	for round := range 3 {
@@ -102,7 +93,7 @@ func TestUpWithAndWithoutAPort(t *testing.T) {
 	must(t, err)
 	for range 4 {
 		must(t, f.Down(ctx, "shop", dbbox.DownOptions{}))
-		port := freePort(t)
+		port := standin.FreePort(t)
 		var wg sync.WaitGroup
 		results, errs := make([]dbbox.UpResult, 3), make([]error, 3)
 		for i := range results {

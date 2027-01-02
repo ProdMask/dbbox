@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/ProdMask/dbbox/internal/sandbox/loader"
+	"github.com/ProdMask/dbbox/internal/standin"
 )
 
 type recordingLoader struct {
@@ -34,7 +35,7 @@ func TestUp_LoadWarningsAndSQLMode(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		if got := strings.Join(res.Warnings, "\n"); tc.warning == "" && got != "" || !strings.Contains(got, tc.warning) {
+		if got := strings.Join(standin.Warnings(res.Warnings), "\n"); tc.warning == "" && got != "" || !strings.Contains(got, tc.warning) {
 			t.Errorf("%s: warnings %q, want %q", tc.name, got, tc.warning)
 		}
 	}

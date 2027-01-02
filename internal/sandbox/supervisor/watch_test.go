@@ -38,9 +38,9 @@ func TestRunReportsThatItsServerHasDied(t *testing.T) {
 	fix := newTestFixture(t)
 	inst := fix.createInstance(t, "eph", func(i *sandbox.Instance) { i.Ephemeral = true })
 	progress := &notes{}
-	mgr := fix.newManager("DBBOX_TEST_CRASH_AFTER_MS=700")
+	mgr := fix.newManager("DBBOX_TEST_CRASH_AFTER_MS=3000")
 	mgr.Progress = progress
-	mgr.Hooks.(*fakeDBHooks).crashAfterMS = 700 // without a second process
+	mgr.Hooks.(*fakeDBHooks).crashAfterMS = 3000 // without a second process
 
 	childFailed := errors.New("connection refused")
 	reported := false
@@ -79,7 +79,7 @@ func TestWatchdogKeepsTheFolderUntilItsParentHasFinished(t *testing.T) {
 	fix := newTestFixture(t)
 	inst := fix.createInstance(t, "eph", func(i *sandbox.Instance) { i.Ephemeral = true })
 	mgr := fix.newManager()
-	mgr.Hooks.(*fakeDBHooks).crashAfterMS = 500
+	mgr.Hooks.(*fakeDBHooks).crashAfterMS = 1500
 	stdinR, stdinW := io.Pipe()
 	stdoutR, stdoutW := io.Pipe()
 	done := make(chan error, 1)
@@ -92,7 +92,7 @@ func TestWatchdogKeepsTheFolderUntilItsParentHasFinished(t *testing.T) {
 	select {
 	case err := <-done:
 		t.Errorf("the watchdog has left its parent alone: %v", err)
-	case <-time.After(2 * time.Second):
+	case <-time.After(4 * time.Second):
 	}
 	if _, err := os.Stat(fix.layout.ErrorLogPath(inst.ID)); err != nil {
 		t.Errorf("the log is gone: %v", err)

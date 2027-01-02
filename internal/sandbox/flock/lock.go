@@ -2,7 +2,7 @@
 // implementing the sandbox three-tier lock hierarchy:
 //
 //   - Before all others: <state>/locks/name-<name>.lock ("up" while it creates a sandbox of that name; can take minutes)
-//   - Tier 1: <state>/global.lock (fast metadata mutations: names.json, ports.json; never held for long)
+//   - Tier 1: <state>/global.lock (fast metadata mutations: names.json, ports.json; on Windows also while "go test" and "go run" copy their program)
 //   - Tier 2: <state>/locks/<id>.lock (single-instance lifecycle mutations)
 //   - Tier 3: <cache>/locks/engine-<key>.lock and tpl-<key>.lock (binary extraction & template init)
 //
