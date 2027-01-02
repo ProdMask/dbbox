@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <strong>Local MySQL and MariaDB servers for development and tests, without Docker.</strong><br>
+  <strong>Local MySQL and MariaDB sandboxes for development and tests, without Docker.</strong><br>
   One program for Windows, Linux and macOS, by <a href="https://github.com/ProdMask/ProdMask">ProdMask</a>.
 </p>
 
@@ -32,7 +32,7 @@ dbbox downloads the official server once, compares it with a SHA-256 value built
 
 There is no build for Macs with Apple silicon yet: our test suite has passed there with a stand-in server, but no real server was tested. To try it, build dbbox with Go, see below. On Windows on ARM, neither MySQL nor MariaDB offers a server, so there is no build for it.
 
-`checksums.txt` shows that a download is complete. Who built it is shown by:
+`checksums.txt` shows that a download is complete. Who built it is shown by GitHub's own tool `gh`, after `gh auth login`:
 
 ```bash
 gh attestation verify dbbox_0.1.0_linux_amd64.tar.gz --repo ProdMask/dbbox
