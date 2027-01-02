@@ -7,115 +7,193 @@
 </p>
 
 <p align="center">
-  <strong>Fast, Docker-less local MySQL &amp; MariaDB sandboxes with instant Copy-on-Write snapshots.</strong><br>
-  Single zero-CGO Go binary &amp; embeddable Go library — by <a href="https://github.com/ProdMask/ProdMask">ProdMask</a>.
+  <strong>Local MySQL and MariaDB servers for development and tests, without Docker.</strong><br>
+  One program for Windows, Linux and macOS, by <a href="https://github.com/ProdMask/ProdMask">ProdMask</a>.
 </p>
 
 <p align="center">
   <a href="https://github.com/ProdMask/dbbox/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ProdMask/dbbox/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/ProdMask/dbbox/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/ProdMask/dbbox?sort=semver"></a>
-  <a href="https://pkg.go.dev/github.com/ProdMask/dbbox/pkg/sandbox"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/ProdMask/dbbox/pkg/sandbox.svg"></a>
+  <a href="https://pkg.go.dev/github.com/ProdMask/dbbox"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/ProdMask/dbbox.svg"></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-0EA5E9.svg">
 </p>
 
 ---
 
-Spinning up a clean, version-pinned MySQL or MariaDB instance for local development, SQL dump inspection, or integration testing shouldn't require Docker Desktop, multi-GB VMs, or messy manual installs.
+`dbbox up --from shop.sql.gz` gives you a real MySQL or MariaDB server with your dump in it. You can save the data, break it, go back to the saved copy, and throw everything away.
 
-`dbbox` boots native, SHA-256-verified MySQL and MariaDB servers in **under 2 seconds** (warm) using pre-initialized golden `datadir` templates, snapshots data instantaneously via filesystem Copy-on-Write (`APFS`, `FICLONE`, `ReFS`), and keeps zero orphan daemons behind with OS-native process containment.
+dbbox downloads the official server once, compares it with a SHA-256 value built into the program, and runs it as a normal process on `127.0.0.1`. On our test computer a new server was ready 3 to 9 seconds after it was downloaded and unpacked; later starts took 0.2 to 1.4 seconds.
+
+**Version 0.1.** Tested with real servers on Windows 11 x64 and on Linux x64 (Debian 13 in WSL): MySQL 8.4 and 8.0, MariaDB 11.8 and 10.11. macOS: so far only the tests with a stand-in server. Linux on arm64: only compiled.
 
 ## Install
 
-### Go (`go install`)
+**Download a release.** Take the archive for your system from [Releases](https://github.com/ProdMask/dbbox/releases) and put `dbbox` in a folder on your `PATH`. There are builds for Windows x64, and for Linux and macOS on x64 and arm64. On Windows on ARM, neither MySQL nor MariaDB offers a server, so there is no build for it.
+
+`checksums.txt` shows that a download is complete. Who built it is shown by:
+
+```bash
+gh attestation verify dbbox_0.1.0_linux_amd64.tar.gz --repo ProdMask/dbbox
+```
+
+The programs are not signed. If macOS refuses to open the file, run `xattr -d com.apple.quarantine ./dbbox`. If Windows shows a warning, choose "More info" and "Run anyway".
+
+**Or build it with Go** 1.26 or newer:
 
 ```bash
 go install github.com/ProdMask/dbbox/cmd/dbbox@latest
 ```
 
-### Prebuilt Static Binaries
-
-Download the archive for Linux, macOS, or Windows (`amd64` / `arm64`) from [GitHub Releases](https://github.com/ProdMask/dbbox/releases), verify against `checksums.txt`, and place `dbbox` on your `PATH`.
-
-### Self-Update
-
-Once installed, check for or install newer verified releases directly from GitHub Releases:
+**Update** a downloaded release:
 
 ```bash
 dbbox update --check
 dbbox update
 ```
 
-## 30-Second Quickstart
+**Linux** needs glibc 2.28 or newer. If the server needs a library that is missing, dbbox names the packages to install. On Alpine the downloaded servers don't run; only an installed MariaDB can work (`--engine-dir /usr`, not tested).
+
+**Windows:** MySQL needs the Microsoft Visual C++ runtime (x64). Many programs have installed it already; if it is missing, dbbox names the download. MariaDB brings it along.
+
+## Quickstart
 
 ```bash
-# 1. Boot a named MySQL 8.4 sandbox and safely load a compressed SQL dump
-dbbox up --engine mysql@8.4 --from shop.sql.gz --name shop
+# Start MySQL 8.4 under the name shop and load a dump
+dbbox up --engine mysql@8.4 --name shop --from shop.sql.gz
 
-# 2. Save an instant Copy-on-Write checkpoint
+# Look around
+dbbox sql shop
+dbbox sql shop -e "SELECT COUNT(*) FROM orders"
+dbbox dsn shop --with-password
+
+# Save the data, change it, go back
 dbbox snap save shop clean
-
-# 3. Inspect or mutate data using the bundled client (passwords stay redacted in dsn by default)
-dbbox dsn shop
-dbbox sql shop -e "DELETE FROM orders LIMIT 100;"
-
-# 4. Roll back to the clean checkpoint in milliseconds
+dbbox sql shop -e "DELETE FROM orders"
 dbbox snap restore shop clean
 
-# 5. Run integration tests against a disposable MariaDB 11.8 sandbox (zero orphans on exit)
-dbbox run --engine mariadb@11.8 --from schema.sql -- go test ./...
-
-# 6. Stop and clean up
+# Stop it; the data stays until you remove it
 dbbox down shop
+dbbox rm shop
 ```
 
-## How `dbbox` Compares
+The first `up` downloads the server. For MySQL 8.4 that is 281 MB on Windows, 80 MB on Linux x64, 165 MB on Apple silicon and 824 MB on Linux arm64.
 
-| Capability | `dbbox` | Docker / Compose | Testcontainers | `dbdeployer` | DBngin |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Requires Docker / VM | **No** | Yes | Yes | No | No |
-| Warm start time | **< 2s** (golden template) | 5–15s + daemon | 5–15s + daemon | ~3–10s | ~2–5s |
-| Instant CoW snapshots | **Yes** (`APFS` / `FICLONE` / `ReFS`) | Manual volume copy | No | No | No |
-| Ephemeral test runner (`run -- cmd`) | **Built-in** (OS containment) | Custom scripts | Library-only | No | No |
-| Safe SQL dump sanitizer | **Built-in** | No | No | No | No |
-| Cross-platform | **Linux · macOS · Windows** | All | All | Linux · macOS | macOS · Windows GUI |
-| Embeddable Go library | **Yes (`pkg/sandbox`)** | Daemon SDK | Go SDK (needs Docker) | No | No |
+Run your tests against a server that is deleted at the end:
 
-## Supported Engines & Platforms
+```bash
+dbbox run --engine mariadb@11.8 --from schema.sql -- go test ./...
+```
 
-`dbbox` embeds a SHA-256-pinned vendor manifest ([manifest.json](./pkg/sandbox/engine/manifest.json)) and also supports `--engine-dir <path>`, local mirrors (`DBBOX_MIRROR_URL`), and strict offline mode (`DBBOX_OFFLINE=1`).
+**Dumps in Windows PowerShell 5:** use neither `>` nor `|` for them. Both change the text, and with `|` letters such as ä or Ω become `?`. Make a file with `mysqldump --result-file=dump.sql` and give it to `--from`.
 
-| Engine Spec | Pinned Release | `windows/amd64` | `linux/amd64` | `linux/arm64` | `darwin/arm64` | `darwin/amd64` |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `mysql@8.4` | `8.4.13` (`8.4.11` Intel macOS) | Auto | Auto | Auto | Auto | Auto |
-| `mysql@8.0` | `8.0.46` | Auto | Auto | Auto | Auto | Auto |
-| `mariadb@11.8` | `11.8.10` | Auto | Auto | System / `--engine-dir` | Homebrew / `--engine-dir` | Homebrew / `--engine-dir` |
-| `mariadb@10.11` | `10.11.20` | Auto | Auto | System / `--engine-dir` | Homebrew / `--engine-dir` | Homebrew / `--engine-dir` |
+## Commands
 
-*MariaDB does not publish official generic macOS or Linux `arm64` tarballs; `dbbox` automatically discovers Homebrew (`brew install mariadb@11.8`) or distro packages (`apt`/`dnf`) on those platforms.*
-
-## CLI Command Reference
-
-| Command | Description |
+| Command | What it does |
 | :--- | :--- |
-| `dbbox up` | Create, start, or attach to a named local sandbox (optionally loading `--from <dump.sql[.gz]>`) |
-| `dbbox down` | Gracefully stop one or all sandboxes via SQL `SHUTDOWN` (optionally `--rm`) |
-| `dbbox ls` | List registered sandboxes and runtime states (`--json` supported) |
-| `dbbox inspect <name>` | Show detailed metadata, ports, provenance, and snapshots |
-| `dbbox dsn <name>` | Print connection string (redacted by default; pass `--with-password` to reveal) |
-| `dbbox sql <name>` | Launch the bundled `mysql`/`mariadb` client connected to the sandbox |
-| `dbbox exec <name> -- <cmd>` | Run a command with sandbox connection env vars injected |
-| `dbbox run -- <cmd>` | Boot an ephemeral sandbox, run `<cmd>`, and tear down cleanly on exit |
-| `dbbox logs <name>` | Tail or inspect server, supervisor, or dump-load logs |
-| `dbbox snap <save\|restore\|ls\|rm>` | Manage quiesced Copy-on-Write snapshots with crash-safe restore recovery |
-| `dbbox engine <install\|ls\|verify\|rm>` | Manage verified local engine binary caches |
-| `dbbox rm` / `dbbox prune` | Remove stopped sandboxes or reconcile stale intents and orphaned state |
-| `dbbox update` (`self-update`) | Check for or install the latest verified GitHub Release (`--check`, `--version`, `--json`) |
-| `dbbox version` | Print CLI version (`--json` supported) |
+| `dbbox up [name]` | Create or start a sandbox, with `--from` load a dump into a new one |
+| `dbbox down` | Stop one sandbox, or all with `--all`; `--rm` also deletes them |
+| `dbbox ls`, `dbbox inspect <name>` | Show sandboxes |
+| `dbbox dsn <name>` | Print the connection address, the password only with `--with-password` |
+| `dbbox sql <name>` | Open the `mysql` or `mariadb` client, or run `-e "SQL"` or `--file` (`-` is standard input) |
+| `dbbox exec <name> -- <cmd>` | Run a command that finds the sandbox in its environment |
+| `dbbox run -- <cmd>` | Start a temporary sandbox, run the command, delete the sandbox |
+| `dbbox logs <name>` | Show the logs of the server, of dbbox or of the last load |
+| `dbbox snap save\|restore\|ls\|rm` | Save and restore copies of the data |
+| `dbbox engine install\|ls\|verify\|rm` | Download, list, check and delete database servers |
+| `dbbox rm <name>` | Delete a sandbox and its snapshots |
+| `dbbox prune` | Delete left-overs of interrupted commands. Named sandboxes only with `--older-than` |
+| `dbbox update` | Check for a newer release or install it |
 
-## Embed in Go (`pkg/sandbox`)
+`dbbox help <command>` lists the flags.
 
-`dbbox` is built as a reusable, zero-CGO Go library with no external runtime dependencies:
+**Snapshots.** The server is stopped for `snap save` and `snap restore` and started again, so open connections drop. dbbox copies the files, which took 0.4 to 3 seconds for a small database on our test computer. On APFS, Btrfs, XFS and ReFS it asks the file system to share the blocks instead (not tested yet).
+
+**Dumps.** `.sql` and `.sql.gz` files of mysqldump, mariadb-dump and common tools.
+
+- Best made with `mysqldump --databases shop`: such a dump names the character set and collation of the database. Without that, dbbox takes those of the tables if all tables have the same. For routines in front of the tables, as phpMyAdmin writes them, that comes too late.
+- Lines that change the whole server, such as `SET GLOBAL`, replication commands and the `mysql` database, are left out with a warning. The `DEFINER` of views, triggers and routines is left out, too, because that account doesn't exist in the sandbox.
+- `--from -` reads standard input, but not in Windows PowerShell 5 (see above). Run `dbbox engine install mysql@8.4` before `mysqldump ... | dbbox up shop --from -`, because mysqldump can give up when it has to wait for the download.
+- If a load is interrupted, `dbbox ls` shows "load not finished"; use `up --recreate` then.
+- `sql --file` and piped input know no client commands such as `source` or `\G`; `-- --skip-binary-mode` switches that off.
+
+**Stopping.** `down` waits up to 60 seconds for a clean stop (`--timeout`). With `--force` it kills the server after that time. If the computer was switched off under a running server, the next `up` says so, and the server repairs its data.
+
+**Settings.** A sandbox keeps its settings; `up` changes only those that you give. If the server runs already, they wait for its next start. If `up` can't start the server, it takes back the settings that it was given. `--port 0`, `--cpus 0`, `--min-free-ram 0`, `--ttl 0`, `--idle-ttl 0` and `--sql-mode default` go back to the default. `--buffer-pool` is the size of the InnoDB buffer pool, not a limit for the memory of the server.
+
+**Ports.** A new sandbox gets a free port from 23100 to 23999 and keeps it, also while it is stopped. If another program has taken the port meanwhile, the sandbox moves to a new one, and `up` says so. With `--port` it never moves; `up` fails instead.
+
+**`up --recreate`** deletes the old sandbox before it loads the new dump.
+
+## What a command gets
+
+`exec` and `run` set `DATABASE_URL`, `DBBOX_DSN`, `DBBOX_PASSWORD`, `MYSQL_HOST`, `MYSQL_TCP_PORT`, `MYSQL_USER`, `MYSQL_PWD` and `MYSQL_DB`. They replace a `DATABASE_URL` that is already set, and leave out all other `MYSQL_...` and `MARIADB_...` variables. **A program that takes its address from somewhere else, for example from `DB_HOST` or a `.env` file, does not use the sandbox.** Check that before you run tests that delete data. `dbbox dsn shop --with-password --format env` prints the same variables, for example for a `.env` file (in PowerShell 5 with `| Set-Content .env`, because `>` writes UTF-16).
+
+There are three accounts; choose with `--role`:
+
+| Role | Rights |
+| :--- | :--- |
+| `rw` (default) | Everything in the sandbox's database, and in databases named `<database>_...` or `test_...` |
+| `ro` | Read only |
+| `admin` | Everything on this server, for example more databases and users |
+
+**Exit codes:** 0 fine, 1 failed, 2 wrong use, 3 refused for safety, 5 wrong checksum, 6 dbbox can't write its own files. `run`, `exec` and `sql` return the code of the command; 125 means that dbbox itself failed, 126 that the command can't be run, 127 that it wasn't found.
+
+**Scripts:** write the engine (`--engine mysql@8.4`), because the default can change. Most commands have `--json`; errors are always plain text on stderr. In the JSON of a stopped sandbox `port` is 0 and `dsn_redacted` is empty. `down --all` goes on when a sandbox can't be stopped, and lists it under `failed`. `run --sandbox-status-file <file>` writes down separately how dbbox and the command ended.
+
+## Database servers
+
+| Engine | Version | Windows x64 | Linux x64 | Linux arm64 | macOS arm64 | macOS x64 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| `mysql@8.4` | 8.4.13.1 (Intel Mac: 8.4.11) | download | download | download | download | download |
+| `mysql@8.0` | 8.0.46 | download | download | download | download | download |
+| `mariadb@11.8` | 11.8.10 | download | download | installed | installed | installed |
+| `mariadb@10.11` | 10.11.20 | download | download | installed | installed | installed |
+
+MySQL gives security updates a fourth number; the server itself still says 8.4.13. MySQL's programs for Mac need macOS 14 or later. MySQL publishes no newer 8.4 for Intel Macs, and no more updates for 8.0. MySQL 9 is not supported yet.
+
+"Installed": MariaDB publishes no archives for these systems. dbbox can use the server from Homebrew (`brew install mariadb@11.8`), apt or dnf if it is the right version (not tested with real servers yet).
+
+A sandbox keeps the version of its downloaded server. To move all sandboxes to a newer one of the same series, run `dbbox engine install mysql@8.4`, then `dbbox engine rm mysql@8.4.13.1 --force` with the old version; the next `up` takes the new one. There is no way back.
+
+`--engine-dir <folder>` uses a server you already have, of the same series as `--engine`. If an installed server gets a newer patch, existing sandboxes go on with it and there is no way back.
+
+## Files and disk space
+
+| System | Sandboxes | Downloaded servers |
+| :--- | :--- | :--- |
+| Windows | `%LOCALAPPDATA%\dbbox` | `%LOCALAPPDATA%\dbbox` |
+| Linux | `~/.local/share/dbbox` | `~/.cache/dbbox` |
+| macOS | `~/Library/Application Support/dbbox` | `~/Library/Caches/dbbox` |
+
+`DBBOX_HOME` changes these folders, see below. Use a local disk, not a network folder. Run `dbbox down --all` before you copy or move them. If the path has letters such as é or Ω, MySQL on Windows needs the short file names of Windows; where they are switched off, set `DBBOX_HOME=C:\dbbox`.
+
+On Windows a downloaded server takes 210 to 510 MB and a new sandbox 115 to 150 MB. A snapshot takes as much as its sandbox where files are copied.
+
+To remove dbbox completely, run `dbbox down --all --rm` and delete these folders.
+
+## Environment variables
+
+| Variable | Meaning |
+| :--- | :--- |
+| `DBBOX_HOME` | One folder for everything |
+| `DBBOX_CACHE` | The folder for the downloaded servers only |
+| `DBBOX_ENGINE` | Engine of new sandboxes without `--engine`, for example `mariadb@11.8` |
+| `DBBOX_ENGINE_DIR` | Like `--engine-dir`, for new sandboxes whose engine fits |
+| `DBBOX_MIRROR_URL` | Your own download server |
+| `DBBOX_OFFLINE=1` | Download nothing |
+
+## Security
+
+A sandbox is a separate server with its own folder, port and passwords. **It is not a security boundary:** it runs with the rights of your user account.
+
+- The servers listen on `127.0.0.1` only, on Linux and macOS also on a Unix socket. Everybody who uses the same computer can reach the port; the generated passwords protect the data.
+- Downloaded servers must match the SHA-256 values built into dbbox. Servers from Homebrew, apt, dnf or `--engine-dir` are used as they are.
+- Loading a dump with `up --from`, `run --from` or `sql --file` runs no client commands such as `system` or `\!`, and the account that loads it can't read files and has rights only in the databases listed under `rw` above. With `sql --file --role admin` it has all rights.
+- If dbbox is killed during `run`, the system stops the server too. A server started with `up` runs until `dbbox down`. Run `dbbox down --all` before you shut down Windows, otherwise the servers are stopped hard.
+
+More in [SECURITY.md](./SECURITY.md).
+
+## Use it from Go
 
 ```go
 package main
@@ -125,55 +203,49 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/ProdMask/dbbox/pkg/sandbox"
-	"github.com/ProdMask/dbbox/pkg/sandbox/manager"
+	"github.com/ProdMask/dbbox"
 )
 
 func main() {
-	mgr, err := manager.New(sandbox.Options{
-		SelfCmd: []string{"sandbox", "__supervise"}, // host CLI subcommand for supervision
-		// LoadGate: customDumpValidator,            // optional pre-load policy hook
-	})
+	dbbox.RunIfSupervisor() // always first
+	box, err := dbbox.New(dbbox.Options{})
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	opts := manager.DefaultUpOptions()
-	opts.Name = "app-dev"
-	opts.Engine = "mysql@8.4"
-
-	res, err := mgr.Up(context.Background(), opts)
+	if _, err := box.Up(context.Background(), dbbox.UpOptions{Name: "shop", Engine: "mysql@8.4"}); err != nil {
+		log.Fatal(err)
+	}
+	dsn, err := box.DSN(context.Background(), "shop", dbbox.DSNOptions{Format: dbbox.FormatGo})
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("Sandbox %s listening on %s:%d\n", res.Instance.Name, res.Runtime.Host, res.Runtime.Port)
+	fmt.Println(dsn) // for sql.Open("mysql", dsn)
 }
 ```
 
-## Security & Isolation
+- `RunIfSupervisor` must be the first call in `main`, in tests in `TestMain`. A copy of your program watches the server in the background.
+- The server keeps running when your program ends; `Down` stops it. `Run` starts one that is deleted at the end.
+- Several programs, such as the test packages of `go test ./...`, can call `Up` for the same name at once. One creates the sandbox, the others wait and use the same data. Who gives a dump (`From`) for a sandbox that exists gets the reason `exists` and calls `Up` again without it; the example `Error` in the package documentation shows it.
+- Errors are `*dbbox.Error`. Its `Reason` tells a program what happened, for example `not_found` or `port_in_use`.
+- With `Options.LoadGate` your program decides which dumps may be loaded.
+- `github.com/ProdMask/dbbox/cli` offers the commands inside your own program, for example as `myapp db up`.
+- On Windows the file of your program can't be replaced while one of its sandboxes runs. `go run` and `go test` don't have this problem.
+- Before version 1.0 the Go API can change between minor versions.
 
-- **Loopback-only binding**: Servers bind strictly to `127.0.0.1` (and local Unix domain sockets on Unix).
-- **SHA-256 verification everywhere**: Official engine archives and `dbbox update` binaries fail closed on missing checksums, hash mismatches, or archive traversal attempts.
-- **SQL dump sanitizer**: Blocks client-escape directives (`system`, `\!`, `source`, `\.`, `tee`) while preserving `DELIMITER` routines and triggers.
-- **Owner-only credentials**: Passwords, option files, and local control tokens use `0600`/`0700` on Unix and protected owner-only DACLs on Windows.
-- **Zero-orphan supervision**: Native OS containment (Windows Job Objects, Linux `PR_SET_PDEATHSIG`, macOS watchdog) tears down child daemons cleanly.
+More in the [package documentation](https://pkg.go.dev/github.com/ProdMask/dbbox).
 
-See [SECURITY.md](./SECURITY.md) for the full security model and vulnerability reporting instructions.
+## When to use something else
 
-## Development
+Use Docker or Testcontainers if you need the same Linux image as on your servers, or other databases.
 
-```bash
-go test -race -count=1 ./...   # on Windows: go test -count=1 ./...
-go build -o dbbox ./cmd/dbbox
-./dbbox version
-```
+## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for cross-compile checks and manifest update guidelines.
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
-## Built for & Powered by ProdMask
-
-`dbbox` is the standalone, Apache-2.0 sandbox engine extracted from [ProdMask](https://github.com/ProdMask/ProdMask) so both `dbbox` and `prodmask up` share one battle-tested `pkg/sandbox` core. Working with production SQL dumps locally? Pair `dbbox` with [ProdMask](https://github.com/ProdMask/ProdMask) to mask PII before booting your sandbox.
+dbbox is made by [ProdMask](https://github.com/ProdMask/ProdMask), a tool that masks personal data in SQL dumps. If your dump contains real customer data, mask it before you load it.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](./LICENSE).
+Copyright 2026 ProdMask. Apache License 2.0, see [LICENSE](./LICENSE). The licences of the libraries in the program are in [THIRD_PARTY_LICENSES](./THIRD_PARTY_LICENSES).
+
+MySQL and MariaDB are downloaded from their makers and have their own licence (GPL version 2). The names are trademarks of their owners; dbbox is not connected with them.

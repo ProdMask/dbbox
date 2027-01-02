@@ -1,56 +1,46 @@
 # Contributing to dbbox
 
-Thanks for your interest in contributing to `dbbox`!
+Thanks for your help.
 
-## Development Prerequisites
+You need the Go version in [`go.mod`](./go.mod) or a newer one. dbbox builds without a C compiler (`CGO_ENABLED=0`) for Linux, macOS and Windows; please keep it that way, and avoid new dependencies.
 
-- **Go**: version matching [`go.mod`](./go.mod) (currently Go 1.26+)
-- **Zero-CGO policy**: `dbbox` must continue to compile with `CGO_ENABLED=0` across Linux, macOS, and Windows (`amd64` and `arm64`) with minimal direct dependencies.
-
-## Running Tests & Verification
-
-Run the full unit test suite:
+## Tests
 
 ```bash
-go test -race -count=1 ./...
-```
-
-On Windows:
-
-```powershell
+go vet ./...
 go test -count=1 ./...
 ```
 
-Verify static cross-compilation and `go vet` across all supported targets:
+These tests use a stand-in for the database server and need no download. `go test -race` needs a C compiler.
+
+The tests with real servers download MySQL and MariaDB, up to 1 GB, on Linux arm64 1.7 GB:
+
+```bash
+go test -tags engines -count=1 -v ./test/engines
+```
+
+`DBBOX_TEST_ENGINES=mariadb@11.8` limits them to one engine, `DBBOX_TEST_CACHE=<folder>` keeps the downloads. On GitHub the "Real engines" workflow runs them on Linux, macOS and Windows: start it by hand, or push to a branch `engines/...`.
+
+Check that every system still builds:
 
 ```bash
 for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
-  os="${target%/*}"
-  arch="${target#*/}"
-  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build ./...
-  CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go vet ./...
+  CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" go vet ./...
 done
 ```
 
-## Updating the Engine Manifest (`pkg/sandbox/engine/manifest.json`)
+## Database servers
 
-Every downloadable archive entry in `pkg/sandbox/engine/manifest.json` MUST be pinned to an official vendor release:
+The versions, addresses and SHA-256 values are in `manifest.json` in the `engine` package. For a new version:
 
-- **MariaDB**: use permanent `https://archive.mariadb.org/mariadb-<ver>/...` URLs and the official `sha256sums.txt` published by MariaDB Foundation.
-- **MySQL**: use official Oracle URLs (`https://downloads.mysql.com/archives/get/p/23/file/...` or `https://cdn.mysql.com/Downloads/...`) and verify every downloaded stream against both Oracle's published MD5 and official detached PGP `.asc` signature before recording its SHA-256 and exact `size_bytes`.
-- Never submit placeholder or unverified digests. `TestEmbeddedManifest_MatrixAndMariaDBSystemOnly` enforces strict pinning on every non-`system_only` entry.
+- Take the archive from the maker: `archive.mariadb.org` for MariaDB, `cdn.mysql.com` or `downloads.mysql.com` for MySQL.
+- MariaDB: compare with the maker's `sha256sums.txt`. MySQL: check the archive against its `.asc` signature and the MySQL release key, then write down the SHA-256 value and the exact size.
+- Run the tests with real servers.
 
-## Architecture & Embedding Boundary
+## Pull requests
 
-`github.com/ProdMask/dbbox` is both a standalone CLI (`cmd/dbbox`) and an embeddable Go library (`pkg/sandbox`). Keep `pkg/sandbox/...` completely free of host-specific dependencies so embedders can plug in `LoadGate` and `SelfCmd` hooks cleanly.
+- Add a test that fails without your change.
+- Describe changes that users see in `README.md` and `CHANGELOG.md`.
+- If you add or update a library, update `THIRD_PARTY_LICENSES`.
 
-## Pull Request Checklist
-
-- [ ] Tests added or updated for new behavior or bug fixes.
-- [ ] `go test` and `go vet` pass locally (including cross-compilation with `CGO_ENABLED=0`).
-- [ ] Security invariants preserved (loopback binding, owner-only permissions, fail-closed checksum verification, SQL dump sanitizer protections).
-- [ ] User-facing CLI changes documented in `README.md` and `CHANGELOG.md`.
-
-## License
-
-By contributing to `dbbox`, you agree that your contributions will be licensed under the [Apache License 2.0](./LICENSE).
+Your contribution is licensed under the [Apache License 2.0](./LICENSE).

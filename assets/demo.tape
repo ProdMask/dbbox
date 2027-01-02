@@ -1,5 +1,6 @@
-# Reproducible terminal demo script for Charm VHS (https://github.com/charmbracelet/vhs)
+# Terminal demo for VHS (https://github.com/charmbracelet/vhs)
 # Record with: vhs assets/demo.tape
+# Run "dbbox engine install mysql@8.4" first, so that the demo doesn't wait for the download.
 
 Output assets/demo.gif
 
@@ -13,42 +14,44 @@ Set Padding 24
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 45ms
 
-Type "# Boot a Docker-less MySQL 8.4 sandbox from a SQL dump"
+# A small dump to load.
+Hide
+Type `printf "CREATE TABLE orders (id int AUTO_INCREMENT PRIMARY KEY, total int);\nINSERT INTO orders (total) VALUES (10), (20), (30);\n" | gzip > shop.sql.gz`
 Enter
-Sleep 500ms
+Type "clear"
+Enter
+Show
 
-Type "dbbox up --engine mysql@8.4 --from shop.sql.gz --name shop"
+Type "# Start MySQL 8.4 with a dump in it"
 Enter
-Sleep 2.5s
-
-Type "# Save an instant Copy-on-Write checkpoint"
+Type "dbbox up --engine mysql@8.4 --name shop --from shop.sql.gz"
 Enter
-Sleep 400ms
-
-Type "dbbox snap save shop clean"
-Enter
+Wait+Screen /Started sandbox shop/
 Sleep 1.5s
 
-Type "# Simulate a destructive migration or accidental delete"
+Type "# Save the data"
 Enter
-Sleep 400ms
+Type "dbbox snap save shop clean"
+Enter
+Wait+Screen /Saved snapshot/
+Sleep 1s
 
 Type `dbbox sql shop -e "DELETE FROM orders; SELECT COUNT(*) AS orders_left FROM orders;"`
 Enter
-Sleep 1.8s
-
-Type "# Restore the clean snapshot in milliseconds"
-Enter
-Sleep 400ms
-
-Type "dbbox snap restore shop clean"
-Enter
+Wait+Screen /orders_left/
 Sleep 1.5s
 
+Type "# Go back to the saved data"
+Enter
+Type "dbbox snap restore shop clean"
+Enter
+Wait+Screen /Restored snapshot/
 Type `dbbox sql shop -e "SELECT COUNT(*) AS orders_restored FROM orders;"`
 Enter
-Sleep 1.8s
+Wait+Screen /orders_restored/
+Sleep 1.5s
 
 Type "dbbox down shop"
 Enter
+Wait+Screen /Stopped sandbox/
 Sleep 1.5s
