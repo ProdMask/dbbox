@@ -24,7 +24,7 @@
 
 dbbox downloads the official server once, compares it with a SHA-256 value built into the program, and runs it as a normal process on `127.0.0.1`. On our test computer a new server was ready 3 to 9 seconds after it was downloaded and unpacked; later starts took 0.2 to 1.4 seconds.
 
-**Version 0.1.** Tested with real servers on Windows 11 x64 and on Linux x64 (Debian 13 in WSL): MySQL 8.4 and 8.0, MariaDB 11.8 and 10.11. macOS: so far only the tests with a stand-in server. Linux on arm64: only compiled.
+**Version 0.1.** Tested with real servers on Windows 11 and Windows Server 2022, on Linux x64 (Debian 13 in WSL, Ubuntu 24.04) and arm64 (Ubuntu 24.04), and on macOS 15 (Intel). On Apple silicon our whole test suite has passed with a stand-in server, but no real server was tested there yet. Which servers were tested where is said [below](#database-servers).
 
 ## Install
 
@@ -106,7 +106,7 @@ dbbox run --engine mariadb@11.8 --from schema.sql -- go test ./...
 
 `dbbox help <command>` lists the flags.
 
-**Snapshots.** The server is stopped for `snap save` and `snap restore` and started again, so open connections drop. dbbox copies the files, which took 0.4 to 3 seconds for a small database on our test computer. On APFS, Btrfs, XFS and ReFS it asks the file system to share the blocks instead (not tested yet).
+**Snapshots.** The server is stopped for `snap save` and `snap restore` and started again, so open connections drop. dbbox copies the files, which took 0.4 to 3 seconds for a small database on our test computer. On APFS, Btrfs, XFS and ReFS it asks the file system to share the blocks instead. Of these only APFS is tested.
 
 **Dumps.** `.sql` and `.sql.gz` files of mysqldump, mariadb-dump and common tools.
 
@@ -151,7 +151,9 @@ There are three accounts; choose with `--role`:
 
 MySQL gives security updates a fourth number; the server itself still says 8.4.13. MySQL's programs for Mac need macOS 14 or later. MySQL publishes no newer 8.4 for Intel Macs, and no more updates for 8.0. MySQL 9 is not supported yet.
 
-"Installed": MariaDB publishes no archives for these systems. dbbox can use the server from Homebrew (`brew install mariadb@11.8`), apt or dnf if it is the right version (not tested with real servers yet).
+"Installed": MariaDB publishes no archives for these systems. dbbox can use the server from Homebrew (`brew install mariadb@11.8`), apt or dnf if it is the right version. Homebrew has no ready-made package of it for Intel Macs.
+
+Tested are all servers that the table calls "download", except those for macOS arm64, and one installed server: MariaDB 10.11 from Ubuntu 24.04 on arm64.
 
 A sandbox keeps the version of its downloaded server. To move all sandboxes to a newer one of the same series, run `dbbox engine install mysql@8.4`, then `dbbox engine rm mysql@8.4.13.1 --force` with the old version; the next `up` takes the new one. There is no way back.
 

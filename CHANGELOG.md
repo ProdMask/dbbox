@@ -2,7 +2,7 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the versions follow [Semantic Versioning](https://semver.org/). Before version 1.0 commands, flags and the Go API can change between minor versions.
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2027-01-02
 
 First release.
 
@@ -20,4 +20,4 @@ Known limits:
 - A dump that doesn't name the collation of its database: a routine that compares text can fail with error 1267 when the tables have different collations, or when the routines stand in front of the tables (phpMyAdmin).
 - Servers are stopped hard when Windows shuts down.
 - `--ttl` doesn't count the time the computer sleeps.
-- macOS and Linux on arm64 were not tested with real servers yet.
+- Macs with Apple silicon: only the test suite with a stand-in server has run there, no real MySQL or MariaDB yet. Also not tested yet: MariaDB on Intel Macs, and a MariaDB that was installed with dnf.
