@@ -20,4 +20,5 @@ Known limits:
 - A dump that doesn't name the collation of its database: a routine that compares text can fail with error 1267 when the tables have different collations, or when the routines stand in front of the tables (phpMyAdmin).
 - Servers are stopped hard when Windows shuts down.
 - `--ttl` doesn't count the time the computer sleeps.
-- Macs with Apple silicon: only the test suite with a stand-in server has run there, no real MySQL or MariaDB yet. Also not tested yet: MariaDB on Intel Macs, and a MariaDB that was installed with dnf.
+- There is no build for Macs with Apple silicon yet, because no real server was tested there.
+- Not tested yet: MariaDB on Intel Macs, and a MariaDB that was installed with dnf.

@@ -23,6 +23,9 @@ builds:
       # There are no MySQL or MariaDB archives for Windows on ARM.
       - goos: windows
         goarch: arm64
+      # No real server was tested on Apple silicon yet.
+      - goos: darwin
+        goarch: arm64
     flags:
       - -trimpath
     ldflags:

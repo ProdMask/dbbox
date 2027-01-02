@@ -24,11 +24,13 @@
 
 dbbox downloads the official server once, compares it with a SHA-256 value built into the program, and runs it as a normal process on `127.0.0.1`. On our test computer a new server was ready 3 to 9 seconds after it was downloaded and unpacked; later starts took 0.2 to 1.4 seconds.
 
-**Version 0.1.** Tested with real servers on Windows 11 and Windows Server 2022, on Linux x64 (Debian 13 in WSL, Ubuntu 24.04) and arm64 (Ubuntu 24.04), and on macOS 15 (Intel). On Apple silicon our whole test suite has passed with a stand-in server, but no real server was tested there yet. Which servers were tested where is said [below](#database-servers).
+**Version 0.1.** Tested with real servers on Windows 11 and Windows Server 2022, on Linux x64 (Debian 13 in WSL, Ubuntu 24.04) and arm64 (Ubuntu 24.04), and on macOS 15 (Intel). Which servers were tested where is said [below](#database-servers).
 
 ## Install
 
-**Download a release.** Take the archive for your system from [Releases](https://github.com/ProdMask/dbbox/releases) and put `dbbox` in a folder on your `PATH`. There are builds for Windows x64, and for Linux and macOS on x64 and arm64. On Windows on ARM, neither MySQL nor MariaDB offers a server, so there is no build for it.
+**Download a release.** Take the archive for your system from [Releases](https://github.com/ProdMask/dbbox/releases) and put `dbbox` in a folder on your `PATH`. There are builds for Windows x64, for Linux on x64 and arm64, and for Macs with an Intel processor.
+
+There is no build for Macs with Apple silicon yet: our test suite has passed there with a stand-in server, but no real server was tested. To try it, build dbbox with Go, see below. On Windows on ARM, neither MySQL nor MariaDB offers a server, so there is no build for it.
 
 `checksums.txt` shows that a download is complete. Who built it is shown by:
 
@@ -76,7 +78,7 @@ dbbox down shop
 dbbox rm shop
 ```
 
-The first `up` downloads the server. For MySQL 8.4 that is 281 MB on Windows, 80 MB on Linux x64, 165 MB on Apple silicon and 824 MB on Linux arm64.
+The first `up` downloads the server. For MySQL 8.4 that is 281 MB on Windows, 80 MB on Linux x64, 824 MB on Linux arm64 and 172 MB on Intel Macs.
 
 Run your tests against a server that is deleted at the end:
 
@@ -142,18 +144,18 @@ There are three accounts; choose with `--role`:
 
 ## Database servers
 
-| Engine | Version | Windows x64 | Linux x64 | Linux arm64 | macOS arm64 | macOS x64 |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `mysql@8.4` | 8.4.13.1 (Intel Mac: 8.4.11) | download | download | download | download | download |
-| `mysql@8.0` | 8.0.46 | download | download | download | download | download |
-| `mariadb@11.8` | 11.8.10 | download | download | installed | installed | installed |
-| `mariadb@10.11` | 10.11.20 | download | download | installed | installed | installed |
+| Engine | Version | Windows x64 | Linux x64 | Linux arm64 | macOS x64 |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `mysql@8.4` | 8.4.13.1 (Intel Mac: 8.4.11) | download | download | download | download |
+| `mysql@8.0` | 8.0.46 | download | download | download | download |
+| `mariadb@11.8` | 11.8.10 | download | download | installed | installed |
+| `mariadb@10.11` | 10.11.20 | download | download | installed | installed |
 
 MySQL gives security updates a fourth number; the server itself still says 8.4.13. MySQL's programs for Mac need macOS 14 or later. MySQL publishes no newer 8.4 for Intel Macs, and no more updates for 8.0. MySQL 9 is not supported yet.
 
-"Installed": MariaDB publishes no archives for these systems. dbbox can use the server from Homebrew (`brew install mariadb@11.8`), apt or dnf if it is the right version. Homebrew has no ready-made package of it for Intel Macs.
+"Installed": MariaDB publishes no archives for these systems. dbbox can use the server from apt, dnf or Homebrew if it is the right version. For Intel Macs Homebrew has no ready-made package of it.
 
-Tested are all servers that the table calls "download", except those for macOS arm64, and one installed server: MariaDB 10.11 from Ubuntu 24.04 on arm64.
+Tested are all servers that the table calls "download", and one installed server: MariaDB 10.11 from Ubuntu 24.04 on arm64.
 
 A sandbox keeps the version of its downloaded server. To move all sandboxes to a newer one of the same series, run `dbbox engine install mysql@8.4`, then `dbbox engine rm mysql@8.4.13.1 --force` with the old version; the next `up` takes the new one. There is no way back.
 
